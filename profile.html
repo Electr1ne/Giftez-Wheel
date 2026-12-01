@@ -173,7 +173,7 @@
           <div><b>Мини-FAQ по идеям:</b></div>
           <div>• Новую идею можно отправлять раз в <b>30 минут</b>.</div>
           <div>• Если идею отклонили — следующую можно подать только через <b>24 часа</b>.</div>
-          <div>• Принятая идея выходит в ближайших <b>2–4 обновлениях</b> (крупная — <b>5–7</b>).</div>
+          <div>• Ориентир выхода принятой идеи назначает админ при проверке.</div>
           <div>• Награда в <b>★</b> выдаётся на усмотрение админа (могут принять и без начисления).</div>
         </div>
 
@@ -218,6 +218,15 @@
         const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
         const s = String(total % 60).padStart(2, "0");
         return `${h}:${m}:${s}`;
+      }
+
+      function formatUserEtaText(rawEta) {
+        const val = String(rawEta || "").trim();
+        if (!val) return "";
+        if (val === "в след. обнове" || val === "1") {
+          return ` · Выход: <b>в след. обнове</b>`;
+        }
+        return ` · Выход: <b>через ${escapeHtml(val)} обнов.</b>`;
       }
 
       function syncProfile() {
@@ -289,7 +298,7 @@
                 Number(item.stars_reward) > 0
                   ? `Награда: <b>+${Number(item.stars_reward)} ★</b>`
                   : `Награда: <b>без начисления ★</b>`;
-              const etaText = item.eta_updates ? ` · Выход: <b>${escapeHtml(item.eta_updates)} обнов.</b>` : "";
+              const etaText = formatUserEtaText(item.eta_updates);
               extraHtml = `<div class="idea-meta-note">${rewardText}${etaText}</div>`;
             } else if (st === "rejected") {
               const reasonText = item.reject_reason
