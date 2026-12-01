@@ -280,7 +280,7 @@
       </div>
     </div>
 
-    <!-- ВКЛАДКА 4: СИСТЕМА, ПРЕВЬЮ ПОП-ИТА, ИДЕИ ИГРОКОВ И РАССЫЛКА -->
+    <!-- ВКЛАДКА 4: СИСТЕМА, ПРЕВЬЮ ПОП-ИТА, БЕЙДЖИ, ИДЕИ ИГРОКОВ И РАССЫЛКА -->
     <div class="adm-pane fade-in" id="pane-system">
       <div class="compact-card">
         <div class="compact-head">
@@ -303,10 +303,23 @@
           </div>
           <button type="button" class="btn-soft btn-sm-act" id="btnPopitPreviewPublic">ВЫКЛ</button>
         </div>
+      </div>
+
+      <div class="compact-card">
+        <div class="compact-head">
+          <h3>Значок «Архив #2021»</h3>
+          <span class="pill-ice">BADGE</span>
+        </div>
+
+        <input type="text" class="field-input field-sm" id="admBadgeUserInput" placeholder="@username игрока" />
+        <div class="grid-2">
+          <button type="button" class="btn-ice-sm btn-sm-act" id="btnGrantBadgeUser">+ Выдать бейдж</button>
+          <button type="button" class="btn-red-sm btn-sm-act" id="btnRevokeBadgeUser">- Забрать бейдж</button>
+        </div>
 
         <div class="compact-row">
           <div>
-            <div class="row-title">Пасхалка #2021 (тест)</div>
+            <div class="row-title">Тест пасхалки #2021 у себя</div>
             <div class="row-sub">Сбросить значок кассеты у себя для повторного ввода</div>
           </div>
           <button type="button" class="btn-soft btn-sm-act" id="btnResetEaster2021Self">Сбросить</button>
@@ -672,6 +685,29 @@
       const btnPopitPub = document.getElementById("btnPopitPreviewPublic");
       btnPopitAdm.onclick = () => togglePopitPreview("admin", btnPopitAdm);
       btnPopitPub.onclick = () => togglePopitPreview("public", btnPopitPub);
+
+      async function mutateUserBadge(actionType, btnEl) {
+        const username = document.getElementById("admBadgeUserInput").value.trim();
+        if (!username) {
+          toast("Введи @username игрока");
+          return;
+        }
+        btnEl.disabled = true;
+        const d = await adminPost("/api/admin/user_badge", { username, action: actionType });
+        btnEl.disabled = false;
+        if (d) {
+          if (d.is_self && Array.isArray(d.badges)) {
+            appState.badges = d.badges;
+            saveCache(appState);
+          }
+          toast(d.message || "Готово");
+        }
+      }
+
+      const btnGrantBadge = document.getElementById("btnGrantBadgeUser");
+      const btnRevokeBadge = document.getElementById("btnRevokeBadgeUser");
+      btnGrantBadge.onclick = () => mutateUserBadge("grant", btnGrantBadge);
+      btnRevokeBadge.onclick = () => mutateUserBadge("revoke", btnRevokeBadge);
 
       const btnResetEasterSelf = document.getElementById("btnResetEaster2021Self");
       btnResetEasterSelf.onclick = async () => {
