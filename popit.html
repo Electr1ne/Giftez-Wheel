@@ -53,23 +53,7 @@
       max-width: 344px;
       aspect-ratio: 1 / 1;
       display: grid;
-      grid-auto-rows: minmax(0, 1fr);
       gap: 8px;
-    }
-    .popit-grid.grid-3 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-template-rows: repeat(3, minmax(0, 1fr));
-      gap: 11px;
-    }
-    .popit-grid.grid-5 {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      grid-template-rows: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-    }
-    .popit-grid.grid-10 {
-      grid-template-columns: repeat(10, minmax(0, 1fr));
-      grid-template-rows: repeat(10, minmax(0, 1fr));
-      gap: 4px;
     }
 
     .popit-bubble {
@@ -258,6 +242,7 @@
       let gameState = null;
       let selectedGrid = 5;
       let isBusy = false;
+      let initialServerSyncDone = false;
 
       const gridEl = document.getElementById("popitGrid");
       const statusMsgEl = document.getElementById("popitStatusMsg");
@@ -269,6 +254,11 @@
       const bombsPresetsEl = document.getElementById("popitBombsPresets");
       const betInput = document.getElementById("popitBetInput");
       const actionBtn = document.getElementById("btnPopitAction");
+
+      function normalizeGridSize(val) {
+        const n = Number(val);
+        return (n === 3 || n === 5 || n === 10) ? n : 5;
+      }
 
       function computeClientNextMult(totalCells, bombsCount, nextOpenedCount) {
         const safeTotal = totalCells - bombsCount;
@@ -295,16 +285,26 @@
         document.querySelectorAll("[data-popit-bet]").forEach((b) => { b.disabled = disabled; });
       }
 
+      function applyGridLayout(gSize) {
+        const gapPx = gSize === 3 ? "11px" : (gSize === 10 ? "4px" : "8px");
+        gridEl.className = `popit-grid grid-${gSize}`;
+        gridEl.style.gridTemplateColumns = `repeat(${gSize}, minmax(0, 1fr))`;
+        gridEl.style.gridTemplateRows = `repeat(${gSize}, minmax(0, 1fr))`;
+        gridEl.style.gap = gapPx;
+      }
+
       function renderGridButtons() {
         const isPlaying = Boolean(gameState && gameState.status === "playing");
         const isFinished = Boolean(gameState && (gameState.status === "won" || gameState.status === "lost"));
-        const gSize = (isPlaying || isFinished) ? Number(gameState.grid_size) : selectedGrid;
+        const gSize = (isPlaying || isFinished)
+          ? normalizeGridSize(gameState.grid_size)
+          : normalizeGridSize(selectedGrid);
         const total = gSize * gSize;
 
-        gridEl.className = `popit-grid grid-${gSize}`;
+        applyGridLayout(gSize);
 
-        const openedSet = new Set((isPlaying || isFinished) ? (gameState.opened || []) : []);
-        const bombsSet = new Set(isFinished ? (gameState.bombs || []) : []);
+        const openedSet = new Set((isPlaying || isFinished) ? (gameState.opened || []).map(Number) : []);
+        const bombsSet = new Set(isFinished ? (gameState.bombs || []).map(Number) : []);
         const hitIdx = isFinished ? Number(gameState.hit_bomb_index ?? -1) : -1;
 
         const starSvg = `<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
@@ -335,17 +335,20 @@
         }
 
         gridEl.innerHTML = html;
-
-        if (isPlaying) {
-          gridEl.querySelectorAll("[data-popit-cell]").forEach((btn) => {
-            if (btn.disabled) return;
-            btn.onclick = () => handleCellClick(Number(btn.getAttribute("data-popit-cell")));
-          });
-        }
       }
 
+      gridEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-popit-cell]");
+        if (!btn || btn.disabled) return;
+        const idx = Number(btn.getAttribute("data-popit-cell"));
+        if (!Number.isNaN(idx)) {
+          handleCellClick(idx);
+        }
+      });
+
       function renderUI() {
-        const lim = GRID_LIMITS[selectedGrid] || GRID_LIMITS[5];
+        selectedGrid = normalizeGridSize(selectedGrid);
+        const lim = GRID_LIMITS[selectedGrid];
         const isPlaying = Boolean(gameState && gameState.status === "playing");
         const isWon = Boolean(gameState && gameState.status === "won");
         const isLost = Boolean(gameState && gameState.status === "lost");
@@ -441,6 +444,7 @@
 
           if (!d.ok) {
             toast(d.message || "Ошибка хода");
+            if (d.game) gameState = d.game;
             renderUI();
             return;
           }
@@ -493,6 +497,7 @@
             isBusy = false;
             if (!d.ok) {
               toast(d.message || "Не удалось забрать");
+              if (d.game) gameState = d.game;
               renderUI();
               return;
             }
@@ -514,7 +519,8 @@
           return;
         }
 
-        const clampedBombs = clampBombsForGrid(selectedGrid, bombsInput.value);
+        const reqGrid = normalizeGridSize(selectedGrid);
+        const clampedBombs = clampBombsForGrid(reqGrid, bombsInput.value);
         bombsInput.value = String(clampedBombs);
         const betVal = Math.max(1, Math.floor(Number(betInput.value || 5)));
         betInput.value = String(betVal);
@@ -532,7 +538,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               initData: tg.initData,
-              grid_size: selectedGrid,
+              grid_size: reqGrid,
               bombs_count: clampedBombs,
               bet_stars: betVal
             })
@@ -540,11 +546,21 @@
           const d = await r.json();
           isBusy = false;
           if (!d.ok) {
+            if (d.game && d.game.status === "playing") {
+              gameState = d.game;
+              selectedGrid = normalizeGridSize(gameState.grid_size);
+              bombsInput.value = String(gameState.bombs_count);
+              betInput.value = String(gameState.bet_stars);
+              toast("Восстановлена незавершённая партия");
+              renderUI();
+              return;
+            }
             toast(d.message || "Не удалось начать игру");
             renderUI();
             return;
           }
           gameState = d.game;
+          selectedGrid = normalizeGridSize(gameState?.grid_size || reqGrid);
           appState.stars_balance = d.stars_balance;
           appState.wager_left = d.wager_left;
           appState.withdrawable_stars = d.withdrawable_stars;
@@ -559,8 +575,11 @@
         }
       }
 
-      async function loadPopitState() {
+      async function loadPopitState(forceSync = false) {
         if (!tg?.initData) return;
+        if (!forceSync && (isBusy || (gameState && gameState.status === "playing"))) {
+          return;
+        }
         try {
           const r = await fetch(apiUrl("/api/popit/state"), {
             method: "POST",
@@ -572,10 +591,13 @@
             return;
           }
           const d = await r.json();
+          if (!forceSync && (isBusy || (gameState && gameState.status === "playing"))) {
+            return;
+          }
           if (d.ok && d.game) {
             gameState = d.game;
             if (gameState.status === "playing") {
-              selectedGrid = Number(gameState.grid_size || 5);
+              selectedGrid = normalizeGridSize(gameState.grid_size);
               bombsInput.value = String(gameState.bombs_count || 3);
               betInput.value = String(gameState.bet_stars || 5);
             }
@@ -586,13 +608,12 @@
 
       document.querySelectorAll("[data-grid-size]").forEach((btn) => {
         btn.onclick = () => {
-          if (btn.disabled) return;
-          selectedGrid = Number(btn.getAttribute("data-grid-size"));
-          const lim = GRID_LIMITS[selectedGrid] || GRID_LIMITS[5];
+          if (btn.disabled || isBusy) return;
+          if (gameState && gameState.status === "playing") return;
+          selectedGrid = normalizeGridSize(btn.getAttribute("data-grid-size"));
+          const lim = GRID_LIMITS[selectedGrid];
           bombsInput.value = String(lim.def);
-          if (gameState && gameState.status !== "playing") {
-            gameState = null;
-          }
+          gameState = null;
           renderUI();
         };
       });
@@ -602,7 +623,7 @@
         renderUI();
       };
       bombsInput.oninput = () => {
-        const lim = GRID_LIMITS[selectedGrid] || GRID_LIMITS[5];
+        const lim = GRID_LIMITS[selectedGrid];
         const v = clampBombsForGrid(selectedGrid, bombsInput.value);
         const previewNext = computeClientNextMult(lim.cells, v, 1);
         nextMultEl.textContent = `${previewNext.toFixed(2)}x`;
@@ -627,7 +648,10 @@
             navigateToPage("index.html");
             return;
           }
-          loadPopitState();
+          if (!initialServerSyncDone) {
+            initialServerSyncDone = true;
+            loadPopitState(false);
+          }
         }
       });
       if (!session) return;
@@ -639,8 +663,9 @@
       }
 
       renderUI();
-      if (appState.preview_unlocked) {
-        loadPopitState();
+      if (appState.preview_unlocked && !initialServerSyncDone) {
+        initialServerSyncDone = true;
+        loadPopitState(false);
       }
     })();
   </script>

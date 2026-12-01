@@ -2,7 +2,7 @@ const GIFTEZ_CONFIG = {
   BOT_API_URL: "https://bot-1795292735-3673-electr1ne.bothost.tech",
   CHANNEL_USERNAME: "gift_e_z",
   ADMIN_IDS: [963968579],
-  CACHE_KEY: "giftezup_winter_cache_v9",
+  CACHE_KEY: "giftezup_winter_cache_v10",
   EASTER_2021_DEADLINE_TS: 1798750800,
   IMAGES: {
     daily: "./daily.png",
@@ -228,8 +228,8 @@ function ensureBadgeStylesAndModal() {
         transition: transform 0.14s ease;
       }
       .gz-user-badge-btn.is-profile {
-        width: 26px;
-        height: 26px;
+        width: 30px;
+        height: 30px;
       }
       .gz-user-badge-btn:active {
         transform: scale(0.88);
@@ -241,33 +241,23 @@ function ensureBadgeStylesAndModal() {
         display: block;
         filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.58));
       }
-      .gz-logo-lock-box {
-        position: absolute;
-        left: 0;
-        top: calc(100% + 5px);
-        z-index: 40;
+      .gz-logo-lock-inline {
         display: none;
         align-items: center;
-        gap: 4px;
-        padding: 4px 7px;
-        border-radius: 9px;
-        background: rgba(9, 14, 28, 0.94);
-        border: 1px solid rgba(125, 211, 252, 0.34);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
-        backdrop-filter: blur(8px);
-        pointer-events: none;
+        gap: 3px;
+        margin-top: 2px;
       }
-      .gz-logo-lock-box.open {
+      .gz-logo-lock-inline.open {
         display: inline-flex;
       }
       .gz-lock-digit {
-        width: 15px;
-        height: 18px;
+        width: 14px;
+        height: 16px;
         border-radius: 4px;
-        background: rgba(15, 23, 42, 0.9);
-        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: rgba(15, 23, 42, 0.95);
+        border: 1px solid rgba(148, 163, 184, 0.28);
         color: #94a3b8;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 900;
         font-variant-numeric: tabular-nums;
         display: flex;
@@ -277,14 +267,14 @@ function ensureBadgeStylesAndModal() {
       .gz-lock-digit.active {
         border-color: #38bdf8;
         color: #ffffff;
-        box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+        box-shadow: 0 0 6px rgba(56, 189, 248, 0.45);
       }
       .gz-lock-digit.done {
         border-color: rgba(52, 211, 153, 0.55);
         color: #6ee7b7;
       }
       .gz-lock-sep {
-        color: rgba(148, 163, 184, 0.45);
+        color: rgba(148, 163, 184, 0.5);
         font-size: 9px;
         font-weight: 900;
       }
@@ -608,7 +598,7 @@ function renderSystemLockScreen(mode) {
 }
 
 /* =========================================================
-   4-ЗНАЧНЫЙ КОДОВЫЙ ЗАМОК НА ЛОГОТИПЕ (2-0-2-1)
+   4-ЗНАЧНЫЙ КОДОВЫЙ ЗАМОК ВНУТРИ ШАПКИ ЛОГОТИПА (2-0-2-1)
 ========================================================= */
 function bindLogoEasterLock(brandEl, state, onRefresh) {
   ensureBadgeStylesAndModal();
@@ -620,8 +610,9 @@ function bindLogoEasterLock(brandEl, state, onRefresh) {
   let stepTimer = null;
   let expireTimer = null;
 
+  const subEl = brandEl.querySelector(".sub");
   const lockBox = document.createElement("div");
-  lockBox.className = "gz-logo-lock-box";
+  lockBox.className = "gz-logo-lock-inline";
   lockBox.innerHTML = `
     <span class="gz-lock-digit" data-ld="0">0</span>
     <span class="gz-lock-sep">•</span>
@@ -631,11 +622,18 @@ function bindLogoEasterLock(brandEl, state, onRefresh) {
     <span class="gz-lock-sep">•</span>
     <span class="gz-lock-digit" data-ld="3">0</span>
   `;
-  brandEl.style.position = "relative";
-  brandEl.appendChild(lockBox);
+
+  if (subEl && subEl.parentNode) {
+    subEl.parentNode.insertBefore(lockBox, subEl.nextSibling);
+  } else {
+    brandEl.appendChild(lockBox);
+  }
 
   function renderLockDigits() {
     lockBox.classList.toggle("open", active);
+    if (subEl) {
+      subEl.style.display = active ? "none" : "";
+    }
     lockBox.querySelectorAll("[data-ld]").forEach((el) => {
       const idx = Number(el.getAttribute("data-ld"));
       el.textContent = String(digits[idx]);
