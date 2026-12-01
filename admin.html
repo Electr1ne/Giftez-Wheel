@@ -280,8 +280,39 @@
       </div>
     </div>
 
-    <!-- ВКЛАДКА 4: СИСТЕМА, ИДЕИ ИГРОКОВ, ВЕРСИИ UI И РАССЫЛКА -->
+    <!-- ВКЛАДКА 4: СИСТЕМА, ПРЕВЬЮ ПОП-ИТА, ИДЕИ ИГРОКОВ И РАССЫЛКА -->
     <div class="adm-pane fade-in" id="pane-system">
+      <div class="compact-card">
+        <div class="compact-head">
+          <h3>Превью режима «Поп-ит»</h3>
+          <span class="pill-ice">PREVIEW</span>
+        </div>
+
+        <div class="compact-row">
+          <div>
+            <div class="row-title">Моё превью (Админ)</div>
+            <div class="row-sub">Видишь «Поп-ит» только ты; при ВЫКЛ — витрина как у всех</div>
+          </div>
+          <button type="button" class="btn-soft btn-sm-act" id="btnPopitPreviewAdmin">ВЫКЛ</button>
+        </div>
+
+        <div class="compact-row">
+          <div>
+            <div class="row-title">Выкатить для всех</div>
+            <div class="row-sub">Открыть режим «Поп-ит» всем игрокам</div>
+          </div>
+          <button type="button" class="btn-soft btn-sm-act" id="btnPopitPreviewPublic">ВЫКЛ</button>
+        </div>
+
+        <div class="compact-row">
+          <div>
+            <div class="row-title">Пасхалка #2021 (тест)</div>
+            <div class="row-sub">Сбросить значок кассеты у себя для повторного ввода</div>
+          </div>
+          <button type="button" class="btn-soft btn-sm-act" id="btnResetEaster2021Self">Сбросить</button>
+        </div>
+      </div>
+
       <div class="compact-card">
         <div class="compact-head">
           <h3>Идеи игроков</h3>
@@ -400,8 +431,23 @@
           ui_admin_version: "v2",
           ui_public_version: "v2",
           event_snowflakes_enabled: true,
-          admin_scratch_xray: false
+          admin_scratch_xray: false,
+          popit_preview_admin: false,
+          popit_preview_public: false
         };
+
+        const btnPopitAdm = document.getElementById("btnPopitPreviewAdmin");
+        const btnPopitPub = document.getElementById("btnPopitPreviewPublic");
+        const popAdmOn = Boolean(m.popit_preview_admin);
+        const popPubOn = Boolean(m.popit_preview_public);
+        if (btnPopitAdm) {
+          btnPopitAdm.textContent = popAdmOn ? "ВКЛ" : "ВЫКЛ";
+          btnPopitAdm.className = popAdmOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+        }
+        if (btnPopitPub) {
+          btnPopitPub.textContent = popPubOn ? "ВКЛ" : "ВЫКЛ";
+          btnPopitPub.className = popPubOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+        }
 
         const btnAdmV = document.getElementById("btnUiAdminVer");
         const btnPubV = document.getElementById("btnUiPublicVer");
@@ -471,6 +517,22 @@
         }
         if (chip) {
           chip.textContent = `${cnt} новых`;
+        }
+      }
+
+      async function togglePopitPreview(scope, btnEl) {
+        if (!appState) return;
+        btnEl.disabled = true;
+        const m = appState.system_modes || {};
+        const cur = scope === "admin" ? Boolean(m.popit_preview_admin) : Boolean(m.popit_preview_public);
+        const d = await adminPost("/api/admin/popit_preview", { scope, enabled: !cur });
+        btnEl.disabled = false;
+        if (d && d.system_modes) {
+          appState.system_modes = d.system_modes;
+          appState.preview_unlocked = Boolean(d.preview_unlocked);
+          saveCache(appState);
+          syncModeLabels();
+          toast(d.message || "Готово");
         }
       }
 
@@ -606,7 +668,23 @@
       loadRequests();
       loadPendingIdeasCount();
 
-      // Скретч-билеты: выдача билетов, выдача 4-й попытки, тест-подсветка и сброс 24ч таймера
+      const btnPopitAdm = document.getElementById("btnPopitPreviewAdmin");
+      const btnPopitPub = document.getElementById("btnPopitPreviewPublic");
+      btnPopitAdm.onclick = () => togglePopitPreview("admin", btnPopitAdm);
+      btnPopitPub.onclick = () => togglePopitPreview("public", btnPopitPub);
+
+      const btnResetEasterSelf = document.getElementById("btnResetEaster2021Self");
+      btnResetEasterSelf.onclick = async () => {
+        btnResetEasterSelf.disabled = true;
+        const d = await adminPost("/api/admin/reset_easter_2021", {});
+        btnResetEasterSelf.disabled = false;
+        if (d) {
+          appState.badges = Array.isArray(d.badges) ? d.badges : [];
+          saveCache(appState);
+          toast(d.message || "Значок сброшен");
+        }
+      };
+
       async function mutateScratchTickets(sign, btnEl) {
         const username = document.getElementById("admScratchUser").value.trim();
         const count = Math.abs(Math.floor(Number(document.getElementById("admScratchCount").value || 0)));

@@ -183,9 +183,27 @@
         const now = Math.floor(Date.now() / 1000);
         const startTs = Number(appState.event_start_ts || 1796072400);
         const avalancheUnlocked = Boolean(appState.event_unlocked);
+        const popitUnlocked = Boolean(appState.preview_unlocked);
         const paidCasesCount = Array.isArray(appState.cases)
           ? appState.cases.filter((c) => !c.is_daily && c.id !== "daily").length
           : 4;
+
+        const popitWideCardHtml = popitUnlocked
+          ? `
+            <a class="game-tile-card tile-avalanche tile-wide" href="popit.html">
+              <div class="game-tile-wide-info">
+                <div class="game-tile-pill" style="align-self:flex-start;">
+                  СОЛО-РЕЖИМ · 3×3 / 5×5 / 10×10
+                </div>
+                <div class="game-tile-title" style="font-size:17px;">Поп-ит</div>
+                <div class="game-tile-wide-sub">Лопай пупырки, обходи ловушки и забирай множитель в любой момент</div>
+              </div>
+              <div class="game-tile-art">
+                <img src="./popit.png" onerror="this.src=getFallbackSrc('gift')" alt="Поп-ит" />
+              </div>
+            </a>
+          `
+          : "";
 
         if (!isV2) {
           host.innerHTML = `
@@ -224,6 +242,19 @@
                 <img src="./upgrader_mode.png" onerror="this.onerror=null;this.src='./ring.png';" class="banner-mode-icon" alt="" />
               </div>
             </a>
+
+            ${popitUnlocked ? `
+              <a class="upgrade-card-banner fade-in" href="popit.html">
+                <div>
+                  <h3>Поп-ит</h3>
+                  <p>Лопай пупырки на поле 3×3, 5×5 или 10×10 и забирай множитель</p>
+                </div>
+                <div class="upgrade-badge-box">
+                  <img src="./popit.png" onerror="this.src=getFallbackSrc('gift')" class="banner-mode-icon" alt="" />
+                  <span>СОЛО</span>
+                </div>
+              </a>
+            ` : ""}
           `;
           return;
         }
@@ -268,6 +299,8 @@
                 <img src="./avalanche.png" onerror="this.src=getFallbackSrc('rocket')" alt="Лавина" />
               </div>
             </a>
+
+            ${popitWideCardHtml}
           </div>
         `;
       }

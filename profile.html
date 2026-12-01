@@ -110,7 +110,10 @@
     <div class="section-card fade-in">
       <div class="card-head">
         <div>
-          <h2 id="profUserName">Игрок</h2>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <h2 id="profUserName" style="margin:0;">Игрок</h2>
+            <span id="profBadgesRow" style="display:inline-flex;align-items:center;gap:4px;"></span>
+          </div>
           <div class="row-sub" id="profUserHandle">@username</div>
         </div>
         <span class="pill-ice" id="profRoleTag">Игрок</span>
@@ -225,6 +228,11 @@
           const total = Number(appState.stars_balance || 0);
           const wag = Number(appState.wager_left || 0);
           const avail = Math.max(0, total - wag);
+
+          const badgesRow = document.getElementById("profBadgesRow");
+          if (badgesRow && typeof renderUserBadgesInline === "function") {
+            badgesRow.innerHTML = renderUserBadgesInline(appState.badges);
+          }
 
           document.getElementById("profRoleTag").textContent = appState.is_admin ? "ADMIN" : "Игрок";
           document.getElementById("profStarsVal").textContent = `${total} ★`;

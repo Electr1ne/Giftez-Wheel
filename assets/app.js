@@ -2,7 +2,8 @@ const GIFTEZ_CONFIG = {
   BOT_API_URL: "https://bot-1795292735-3673-electr1ne.bothost.tech",
   CHANNEL_USERNAME: "gift_e_z",
   ADMIN_IDS: [963968579],
-  CACHE_KEY: "giftezup_winter_cache_v7",
+  CACHE_KEY: "giftezup_winter_cache_v8",
+  EASTER_2021_DEADLINE_TS: 1798750800,
   IMAGES: {
     daily: "./daily.png",
     starter: "./starter.png",
@@ -17,7 +18,18 @@ const GIFTEZ_CONFIG = {
     cake: "./cake.png",
     rocket: "./rocket.png",
     ring: "./ring.png",
-    nothing: "./nothing.png"
+    nothing: "./nothing.png",
+    popit: "./popit.png",
+    badge: "./badge.png"
+  }
+};
+
+const USER_BADGES_META = {
+  retro_2021: {
+    id: "retro_2021",
+    title: "Архив #2021",
+    icon: "./badge.png",
+    desc: "Секретный значок для тех, кто сам нашёл скрытую частоту до наступления нового года."
   }
 };
 
@@ -41,7 +53,8 @@ const FALLBACK_SVG = {
   cake: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64" fill="none"><rect x="14" y="30" width="36" height="22" rx="6" fill="#818cf8"/><rect x="30" y="16" width="4" height="14" fill="#fbbf24"/></svg>`)}`,
   rocket: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64" fill="none"><path d="M32 10C40 18 44 30 42 42H22C20 30 24 18 32 10Z" fill="#38bdf8"/><circle cx="32" cy="28" r="5" fill="#e0f2fe"/><path d="M26 42L32 54L38 42H26Z" fill="#fbbf24"/></svg>`)}`,
   ring: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="36" r="15" stroke="#fbbf24" stroke-width="5"/><polygon points="32,10 24,19 32,24 40,19" fill="#7dd3fc"/></svg>`)}`,
-  nothing: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>`)}`
+  nothing: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>`)}`,
+  badge: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.1"><rect x="2" y="5" width="20" height="14" rx="3" fill="#0f172a"/><circle cx="8" cy="12" r="2.2"/><circle cx="16" cy="12" r="2.2"/><line x1="10.2" y1="12" x2="13.8" y2="12"/></svg>`)}`
 };
 
 const DEFAULT_CASES_LIST = [
@@ -191,6 +204,168 @@ function navigateToPage(targetFile) {
   window.location.href = cleanTarget;
 }
 
+/* =========================================================
+   ЗНАЧКИ ПОЛЬЗОВАТЕЛЕЙ И ПЛАШКА «АРХИВ #2021»
+========================================================= */
+function ensureBadgeStylesAndModal() {
+  if (!document.getElementById("giftezBadgeStyles")) {
+    const styleEl = document.createElement("style");
+    styleEl.id = "giftezBadgeStyles";
+    styleEl.textContent = `
+      .gz-user-badge-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 19px;
+        height: 19px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        flex-shrink: 0;
+        vertical-align: middle;
+        border-radius: 5px;
+        transition: transform 0.14s ease;
+      }
+      .gz-user-badge-btn:active {
+        transform: scale(0.88);
+      }
+      .gz-user-badge-btn img {
+        width: 18px;
+        height: 18px;
+        object-fit: contain;
+        display: block;
+        filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.55));
+      }
+      .gz-logo-lock-box {
+        position: absolute;
+        left: 0;
+        top: calc(100% + 5px);
+        z-index: 40;
+        display: none;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 7px;
+        border-radius: 9px;
+        background: rgba(9, 14, 28, 0.94);
+        border: 1px solid rgba(125, 211, 252, 0.34);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(8px);
+        pointer-events: none;
+      }
+      .gz-logo-lock-box.open {
+        display: inline-flex;
+      }
+      .gz-lock-digit {
+        width: 15px;
+        height: 18px;
+        border-radius: 4px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        color: #94a3b8;
+        font-size: 11px;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .gz-lock-digit.active {
+        border-color: #38bdf8;
+        color: #ffffff;
+        box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+      }
+      .gz-lock-digit.done {
+        border-color: rgba(52, 211, 153, 0.55);
+        color: #6ee7b7;
+      }
+      .gz-lock-sep {
+        color: rgba(148, 163, 184, 0.45);
+        font-size: 9px;
+        font-weight: 900;
+      }
+      .gz-badge-sheet {
+        width: 100%;
+        max-width: 340px;
+        background: #0d1322;
+        border: 1px solid var(--border-strong);
+        border-radius: 22px;
+        padding: 18px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 10px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+        animation: enterSoft 0.18s ease;
+      }
+      .gz-badge-sheet-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.24), rgba(15, 23, 42, 0.9));
+        border: 1px solid rgba(125, 211, 252, 0.42);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+      }
+      .gz-badge-sheet-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.65));
+      }
+    `;
+    document.head.appendChild(styleEl);
+  }
+
+  if (!document.getElementById("gzBadgeInfoBackdrop")) {
+    const bd = document.createElement("div");
+    bd.id = "gzBadgeInfoBackdrop";
+    bd.className = "backdrop";
+    bd.innerHTML = `
+      <div class="gz-badge-sheet" onclick="event.stopPropagation()">
+        <div class="gz-badge-sheet-icon">
+          <img id="gzBadgeModalImg" src="./badge.png" onerror="this.src=getFallbackSrc('badge')" alt="" />
+        </div>
+        <div style="font-size:17px;font-weight:900;color:#f8fafc;" id="gzBadgeModalTitle">Архив #2021</div>
+        <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;" id="gzBadgeModalDesc">
+          Секретный значок для тех, кто сам нашёл скрытую частоту до наступления нового года.
+        </div>
+        <button type="button" class="btn-main" id="gzBadgeModalCloseBtn" style="height:40px;min-height:40px;margin-top:4px;">Понятно</button>
+      </div>
+    `;
+    bd.onclick = () => bd.classList.remove("open");
+    document.body.appendChild(bd);
+    document.getElementById("gzBadgeModalCloseBtn").onclick = () => bd.classList.remove("open");
+  }
+}
+
+function openBadgeInfoModal(badgeId = "retro_2021") {
+  ensureBadgeStylesAndModal();
+  const meta = USER_BADGES_META[badgeId] || USER_BADGES_META.retro_2021;
+  const imgEl = document.getElementById("gzBadgeModalImg");
+  const titleEl = document.getElementById("gzBadgeModalTitle");
+  const descEl = document.getElementById("gzBadgeModalDesc");
+  if (imgEl) imgEl.src = meta.icon;
+  if (titleEl) titleEl.textContent = meta.title;
+  if (descEl) descEl.textContent = meta.desc;
+  document.getElementById("gzBadgeInfoBackdrop").classList.add("open");
+}
+
+function renderUserBadgesInline(badges) {
+  if (!Array.isArray(badges) || !badges.length) return "";
+  ensureBadgeStylesAndModal();
+  return badges
+    .map((bId) => {
+      const meta = USER_BADGES_META[bId];
+      if (!meta) return "";
+      return `<button type="button" class="gz-user-badge-btn" title="${escapeHtml(meta.title)}" onclick="event.preventDefault();event.stopPropagation();openBadgeInfoModal('${escapeHtml(meta.id)}');"><img src="${escapeHtml(meta.icon)}" onerror="this.src=getFallbackSrc('badge')" alt="" /></button>`;
+    })
+    .join("");
+}
+
 let volumePct = Number(localStorage.getItem("giftez_vol_pct") ?? 62);
 let lastNonZeroVolume = volumePct > 0 ? volumePct : 62;
 let audioCtx = null;
@@ -324,7 +499,7 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.add("show");
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
 function escapeHtml(v) {
@@ -416,6 +591,152 @@ function renderSystemLockScreen(mode) {
   `;
 }
 
+/* =========================================================
+   4-ЗНАЧНЫЙ КОДОВЫЙ ЗАМОК НА ЛОГОТИПЕ (2-0-2-1)
+========================================================= */
+function bindLogoEasterLock(brandEl, state, onRefresh) {
+  ensureBadgeStylesAndModal();
+
+  let digits = [0, 0, 0, 0];
+  let slotIdx = 0;
+  let active = false;
+  let lockSubmitting = false;
+  let stepTimer = null;
+  let expireTimer = null;
+
+  const lockBox = document.createElement("div");
+  lockBox.className = "gz-logo-lock-box";
+  lockBox.innerHTML = `
+    <span class="gz-lock-digit" data-ld="0">0</span>
+    <span class="gz-lock-sep">•</span>
+    <span class="gz-lock-digit" data-ld="1">0</span>
+    <span class="gz-lock-sep">•</span>
+    <span class="gz-lock-digit" data-ld="2">0</span>
+    <span class="gz-lock-sep">•</span>
+    <span class="gz-lock-digit" data-ld="3">0</span>
+  `;
+  brandEl.style.position = "relative";
+  brandEl.appendChild(lockBox);
+
+  function renderLockDigits() {
+    lockBox.classList.toggle("open", active);
+    lockBox.querySelectorAll("[data-ld]").forEach((el) => {
+      const idx = Number(el.getAttribute("data-ld"));
+      el.textContent = String(digits[idx]);
+      el.classList.toggle("active", active && idx === slotIdx);
+      el.classList.toggle("done", active && idx < slotIdx);
+    });
+  }
+
+  function resetLock() {
+    if (stepTimer) clearTimeout(stepTimer);
+    if (expireTimer) clearTimeout(expireTimer);
+    stepTimer = null;
+    expireTimer = null;
+    digits = [0, 0, 0, 0];
+    slotIdx = 0;
+    active = false;
+    renderLockDigits();
+  }
+
+  async function submitEasterCode(codeStr) {
+    if (lockSubmitting) return;
+    lockSubmitting = true;
+    resetLock();
+
+    if (!tg?.initData) {
+      lockSubmitting = false;
+      toast("Открой GiftezUp в Telegram");
+      return;
+    }
+
+    try {
+      const r = await fetch(apiUrl("/api/easter/2021"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData: tg.initData, code: codeStr })
+      });
+      const d = await r.json();
+      lockSubmitting = false;
+
+      if (d && d.ok) {
+        if (Array.isArray(d.badges)) {
+          state.badges = d.badges;
+          saveCache(state);
+        }
+        playWin();
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        toast(d.message || "📼 Кассета перемотана на 2021-й... Воспроизведение начнётся 01.01 в 00:00.");
+        if (onRefresh) await onRefresh();
+      } else if (d && d.message) {
+        toast(d.message);
+      }
+    } catch (_) {
+      lockSubmitting = false;
+      toast("Ошибка сети");
+    }
+  }
+
+  function scheduleTimers() {
+    if (stepTimer) clearTimeout(stepTimer);
+    if (expireTimer) clearTimeout(expireTimer);
+
+    stepTimer = setTimeout(() => {
+      if (!active) return;
+      if (slotIdx < 3) {
+        slotIdx += 1;
+        renderLockDigits();
+        scheduleTimers();
+      } else {
+        const finalCode = digits.join("");
+        if (finalCode === "2021") {
+          submitEasterCode(finalCode);
+        } else {
+          resetLock();
+        }
+      }
+    }, 1100);
+
+    expireTimer = setTimeout(() => {
+      resetLock();
+    }, 4500);
+  }
+
+  brandEl.onclick = (e) => {
+    e.preventDefault();
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const deadlineTs = Number(state.easter_2021_deadline_ts || GIFTEZ_CONFIG.EASTER_2021_DEADLINE_TS);
+
+    if (deadlineTs > 0 && nowSec >= deadlineTs) {
+      resetLock();
+      navigateToPage("index.html");
+      return;
+    }
+
+    if (lockSubmitting) return;
+
+    if (!active) {
+      active = true;
+      slotIdx = 0;
+      digits = [1, 0, 0, 0];
+    } else {
+      digits[slotIdx] = (digits[slotIdx] + 1) % 10;
+    }
+
+    playTick();
+    if (tg?.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    renderLockDigits();
+
+    if (slotIdx === 3 && digits.join("") === "2021") {
+      submitEasterCode("2021");
+      return;
+    }
+
+    scheduleTimers();
+  };
+}
+
 function mountHeader(state, onRefresh) {
   const host = document.getElementById("headerMount");
   if (!host) return;
@@ -448,10 +769,7 @@ function mountHeader(state, onRefresh) {
     </div>
   `;
 
-  document.getElementById("brandHomeLink").onclick = (e) => {
-    e.preventDefault();
-    navigateToPage("index.html");
-  };
+  bindLogoEasterLock(document.getElementById("brandHomeLink"), state, onRefresh);
 
   syncMuteButtonUI();
   document.getElementById("globalMuteBtn").onclick = toggleGlobalMute;
@@ -736,6 +1054,7 @@ function updateStarsDisplay(val) {
 function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null } = {}) {
   startSnowfall();
   prefetchAppPages();
+  ensureBadgeStylesAndModal();
 
   const cached = loadCache();
   const state = cached || {
@@ -743,6 +1062,9 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
     is_subscribed: false,
     is_admin: checkIsAdmin(),
     system_modes: { maintenance: false, update: false },
+    preview_unlocked: false,
+    badges: [],
+    easter_2021_deadline_ts: GIFTEZ_CONFIG.EASTER_2021_DEADLINE_TS,
     stars_balance: 0,
     wager_left: 0,
     withdrawable_stars: 0,

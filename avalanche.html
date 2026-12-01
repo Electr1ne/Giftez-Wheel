@@ -329,6 +329,12 @@
       color: #e0f2fe;
       flex-shrink: 0;
     }
+    .av-player-name-line {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
     .av-player-name {
       font-size: 12.5px;
       font-weight: 800;
@@ -464,6 +470,7 @@
       const session = initGiftezPage("home", {
         onStateReady(fresh) {
           appState = fresh;
+          renderPlayersList();
         }
       });
       if (!session) return;
@@ -513,7 +520,6 @@
 
       /* =========================================================
          1. БЫСТРЫЙ РАЗГОН ОТ 0.00x ДО 1.00x И ДАЛЕЕ (СОВПАДАЕТ С GAME_LOGIC.PY)
-         0.00x -> 1.00x проходится за ~3.2 сек, далее ускорение нарастает
       ========================================================= */
       function computeMultiplierAtElapsed(sec) {
         if (sec <= 0) return 0.0;
@@ -575,7 +581,8 @@
               bet: Number(p.bet_stars || p.bet || 0),
               status: p.status || "playing",
               cashoutMult: Number(p.cashout_mult || 0),
-              payout: Number(p.payout || 0)
+              payout: Number(p.payout || 0),
+              badges: Array.isArray(p.badges) ? p.badges : []
             }));
             renderPlayersList();
           }
@@ -586,7 +593,7 @@
       setInterval(pollRealAvalancheState, 1400);
 
       /* =========================================================
-         2. ЛЁГКИЙ 60FPS CANVAS ДЛЯ МОБИЛЬНЫХ (БЕЗ ТЯЖЁЛЫХ ТЕНЕЙ)
+         2. ЛЁГКИЙ 60FPS CANVAS ДЛЯ МОБИЛЬНЫХ
       ========================================================= */
       const liftCanvas = document.getElementById("avSnowLiftCanvas");
       const liftCtx = liftCanvas.getContext("2d", { alpha: true });
@@ -833,6 +840,7 @@
 
       function renderPlayersList() {
         const list = [];
+        const myBadges = Array.isArray(appState?.badges) ? appState.badges : [];
         const meOnServer = realRoundPlayers.some((p) => myUserId > 0 && p.userId === myUserId);
         if (currentBet && currentBet.roundId === activeRoundId && !meOnServer) {
           list.push({
@@ -842,12 +850,14 @@
             status: currentBet.status,
             cashoutMult: currentBet.cashoutMult,
             payout: currentBet.payout,
+            badges: myBadges,
             isMe: true
           });
         }
 
         for (const p of realRoundPlayers) {
           const isMe = myUserId > 0 && p.userId === myUserId;
+          const pBadges = isMe && myBadges.length ? myBadges : (Array.isArray(p.badges) ? p.badges : []);
           if (isMe && currentBet && currentBet.roundId === activeRoundId) {
             list.push({
               userId: p.userId,
@@ -856,12 +866,14 @@
               status: currentBet.status,
               cashoutMult: currentBet.cashoutMult,
               payout: currentBet.payout,
+              badges: pBadges,
               isMe: true
             });
           } else {
             list.push({
               ...p,
               name: isMe ? `${p.name} (Вы)` : p.name,
+              badges: pBadges,
               isMe
             });
           }
@@ -888,13 +900,19 @@
             }
 
             const initial = escapeHtml(String(p.name || "И").replace(/^@/, "").charAt(0).toUpperCase());
+            const badgesHtml = typeof renderUserBadgesInline === "function"
+              ? renderUserBadgesInline(p.badges)
+              : "";
 
             return `
               <div class="av-player-row ${rowCls}">
                 <div class="av-player-left">
                   <div class="av-avatar">${initial}</div>
                   <div style="min-width:0;">
-                    <div class="av-player-name">${escapeHtml(p.name)}</div>
+                    <div class="av-player-name-line">
+                      <div class="av-player-name">${escapeHtml(p.name)}</div>
+                      ${badgesHtml}
+                    </div>
                     <div class="av-player-bet">Ставка: ${p.bet} ★</div>
                   </div>
                 </div>

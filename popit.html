@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GiftezUp — Поп-ит</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .popit-stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .popit-stat-box {
+      padding: 9px 10px;
+      border-radius: 13px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .popit-stat-lbl {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .popit-stat-val {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--ice-bright);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .popit-stat-val.gold {
+      color: #fde047;
+    }
+
+    .popit-board-wrap {
+      padding: 12px;
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 65%),
+        linear-gradient(180deg, #0b152a 0%, #070b16 100%);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .popit-grid {
+      width: 100%;
+      max-width: 344px;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      gap: 8px;
+    }
+    .popit-grid.grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 11px;
+    }
+    .popit-grid.grid-5 {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .popit-grid.grid-10 {
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .popit-bubble {
+      position: relative;
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 28%, rgba(224, 242, 254, 0.45) 0%, rgba(56, 189, 248, 0.24) 45%, rgba(14, 116, 144, 0.42) 100%);
+      box-shadow:
+        inset 0 -3px 6px rgba(7, 10, 18, 0.65),
+        inset 0 2px 4px rgba(255, 255, 255, 0.25),
+        0 3px 8px rgba(0, 0, 0, 0.38);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      color: #ffffff;
+      font-weight: 900;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .popit-bubble:active:not(:disabled) {
+      transform: scale(0.88);
+    }
+    .popit-bubble:disabled {
+      cursor: default;
+    }
+
+    .popit-bubble.popped {
+      transform: scale(0.92);
+      background:
+        radial-gradient(circle at 50% 55%, rgba(16, 185, 129, 0.22) 0%, rgba(6, 78, 59, 0.68) 100%);
+      border-color: rgba(52, 211, 153, 0.72);
+      box-shadow:
+        inset 0 3px 8px rgba(2, 6, 23, 0.85),
+        0 0 10px rgba(16, 185, 129, 0.24);
+      color: #6ee7b7;
+    }
+
+    .popit-bubble.bomb {
+      transform: scale(0.94);
+      background:
+        radial-gradient(circle at 50% 45%, rgba(251, 113, 133, 0.36) 0%, rgba(136, 19, 55, 0.82) 100%);
+      border-color: rgba(244, 63, 94, 0.85);
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.7),
+        0 0 12px rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+    }
+    .popit-bubble.bomb.hit-main {
+      animation: popitBoom 0.34s ease-out;
+      border-color: #ffe4e6;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.7);
+    }
+    .popit-bubble.dimmed {
+      opacity: 0.45;
+    }
+
+    @keyframes popitBoom {
+      0% { transform: scale(1.14); }
+      50% { transform: scale(0.86); }
+      100% { transform: scale(0.94); }
+    }
+
+    .popit-grid.grid-3 .popit-bubble svg { width: 28px; height: 28px; }
+    .popit-grid.grid-5 .popit-bubble svg { width: 20px; height: 20px; }
+    .popit-grid.grid-10 .popit-bubble svg { width: 12px; height: 12px; }
+
+    .popit-banner-msg {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+    .popit-banner-msg.win {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.48);
+      color: #6ee7b7;
+    }
+    .popit-banner-msg.lose {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.48);
+      color: #fda4af;
+    }
+
+    .btn-main.popit-cashout-btn {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.32);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="headerMount"></div>
+
+    <div class="sec-row fade-in">
+      <a class="btn-mini-refresh" href="index.html">&lt; Назад</a>
+      <span class="pill-ice">ПОП-ИТ</span>
+    </div>
+
+    <div class="section-card fade-in">
+      <div class="popit-stats-bar">
+        <div class="popit-stat-box">
+          <div class="popit-stat-lbl">Множитель</div>
+          <div class="popit-stat-val" id="popitCurMultVal">1.00x</div>
+        </div>
+        <div class="popit-stat-box">
+          <div class="popit-stat-lbl">След. шаг</div>
+          <div class="popit-stat-val" id="popitNextMultVal">—</div>
+        </div>
+        <div class="popit-stat-box">
+          <div class="popit-stat-lbl">Ловушки</div>
+          <div class="popit-stat-val gold" id="popitBombsStatVal">3 / 25</div>
+        </div>
+      </div>
+
+      <div class="popit-board-wrap">
+        <div class="popit-grid grid-5" id="popitGrid"></div>
+        <div class="popit-banner-msg" id="popitStatusMsg">Выбери сетку, ловушки и нажми «Играть»</div>
+      </div>
+
+      <div>
+        <div class="row-sub" style="margin-bottom:4px;">Размер поля</div>
+        <div class="chips-row-3" id="popitSizeRow">
+          <button type="button" class="btn-soft" data-grid-size="3">3×3</button>
+          <button type="button" class="btn-ice-sm" data-grid-size="5">5×5</button>
+          <button type="button" class="btn-soft" data-grid-size="10">10×10</button>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <span class="row-sub">Количество ловушек</span>
+          <span class="row-sub" id="popitBombsRangeHint">от 3 до 24</span>
+        </div>
+        <input type="number" class="field-input" id="popitBombsInput" min="3" max="24" value="3" />
+        <div class="chips-row-3" id="popitBombsPresets" style="margin-top:6px;"></div>
+      </div>
+
+      <div>
+        <div class="row-sub" style="margin-bottom:4px;">Ставка (★)</div>
+        <input type="number" class="field-input" id="popitBetInput" min="1" max="10000" value="5" />
+        <div class="chips-row-3" style="margin-top:6px;">
+          <button type="button" class="btn-soft" data-popit-bet="1">1 ★</button>
+          <button type="button" class="btn-soft" data-popit-bet="10">10 ★</button>
+          <button type="button" class="btn-soft" data-popit-bet="50">50 ★</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn-main" id="btnPopitAction">Играть (5 ★)</button>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (function () {
+      const GRID_LIMITS = {
+        3: { cells: 9, min: 1, max: 8, def: 2, presets: [1, 3, 5] },
+        5: { cells: 25, min: 3, max: 24, def: 3, presets: [3, 7, 15] },
+        10: { cells: 100, min: 5, max: 99, def: 15, presets: [5, 25, 60] }
+      };
+
+      let appState = null;
+      let gameState = null;
+      let selectedGrid = 5;
+      let isBusy = false;
+
+      const gridEl = document.getElementById("popitGrid");
+      const statusMsgEl = document.getElementById("popitStatusMsg");
+      const curMultEl = document.getElementById("popitCurMultVal");
+      const nextMultEl = document.getElementById("popitNextMultVal");
+      const bombsStatEl = document.getElementById("popitBombsStatVal");
+      const bombsRangeHintEl = document.getElementById("popitBombsRangeHint");
+      const bombsInput = document.getElementById("popitBombsInput");
+      const bombsPresetsEl = document.getElementById("popitBombsPresets");
+      const betInput = document.getElementById("popitBetInput");
+      const actionBtn = document.getElementById("btnPopitAction");
+
+      function computeClientNextMult(totalCells, bombsCount, nextOpenedCount) {
+        const safeTotal = totalCells - bombsCount;
+        if (nextOpenedCount <= 0 || nextOpenedCount > safeTotal || safeTotal <= 0) return 1.0;
+        let prob = 1.0;
+        for (let i = 0; i < nextOpenedCount; i++) {
+          prob *= (safeTotal - i) / (totalCells - i);
+        }
+        if (prob <= 0) return 1.0;
+        return Number(Math.max(1.01, 0.96 / prob).toFixed(2));
+      }
+
+      function clampBombsForGrid(grid, rawVal) {
+        const lim = GRID_LIMITS[grid] || GRID_LIMITS[5];
+        const num = Math.floor(Number(rawVal || lim.def));
+        return Math.max(lim.min, Math.min(lim.max, num));
+      }
+
+      function setControlsDisabled(disabled) {
+        bombsInput.disabled = disabled;
+        betInput.disabled = disabled;
+        document.querySelectorAll("[data-grid-size]").forEach((b) => { b.disabled = disabled; });
+        document.querySelectorAll("[data-bomb-preset]").forEach((b) => { b.disabled = disabled; });
+        document.querySelectorAll("[data-popit-bet]").forEach((b) => { b.disabled = disabled; });
+      }
+
+      function renderGridButtons() {
+        const isPlaying = Boolean(gameState && gameState.status === "playing");
+        const isFinished = Boolean(gameState && (gameState.status === "won" || gameState.status === "lost"));
+        const gSize = (isPlaying || isFinished) ? Number(gameState.grid_size) : selectedGrid;
+        const total = gSize * gSize;
+
+        gridEl.className = `popit-grid grid-${gSize}`;
+
+        const openedSet = new Set((isPlaying || isFinished) ? (gameState.opened || []) : []);
+        const bombsSet = new Set(isFinished ? (gameState.bombs || []) : []);
+        const hitIdx = isFinished ? Number(gameState.hit_bomb_index ?? -1) : -1;
+
+        const starSvg = `<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+        const bombSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="13" r="7"/><path d="M16 8l3-3M18 3l3 3"/></svg>`;
+
+        let html = "";
+        for (let i = 0; i < total; i++) {
+          const isOpened = openedSet.has(i);
+          const isBomb = bombsSet.has(i);
+          let cls = "popit-bubble";
+          let inner = "";
+          let dis = "";
+
+          if (isOpened) {
+            cls += " popped";
+            inner = starSvg;
+            dis = "disabled";
+          } else if (isBomb) {
+            cls += i === hitIdx ? " bomb hit-main" : " bomb";
+            inner = bombSvg;
+            dis = "disabled";
+          } else if (!isPlaying) {
+            if (isFinished) cls += " dimmed";
+            dis = "disabled";
+          }
+
+          html += `<button type="button" class="${cls}" data-popit-cell="${i}" ${dis}>${inner}</button>`;
+        }
+
+        gridEl.innerHTML = html;
+
+        if (isPlaying) {
+          gridEl.querySelectorAll("[data-popit-cell]").forEach((btn) => {
+            if (btn.disabled) return;
+            btn.onclick = () => handleCellClick(Number(btn.getAttribute("data-popit-cell")));
+          });
+        }
+      }
+
+      function renderUI() {
+        const lim = GRID_LIMITS[selectedGrid] || GRID_LIMITS[5];
+        const isPlaying = Boolean(gameState && gameState.status === "playing");
+        const isWon = Boolean(gameState && gameState.status === "won");
+        const isLost = Boolean(gameState && gameState.status === "lost");
+
+        document.querySelectorAll("[data-grid-size]").forEach((btn) => {
+          const sz = Number(btn.getAttribute("data-grid-size"));
+          btn.className = sz === selectedGrid ? "btn-ice-sm" : "btn-soft";
+        });
+
+        bombsRangeHintEl.textContent = `от ${lim.min} до ${lim.max}`;
+        bombsInput.min = String(lim.min);
+        bombsInput.max = String(lim.max);
+
+        bombsPresetsEl.innerHTML = lim.presets
+          .map((cnt) => `<button type="button" class="btn-soft" data-bomb-preset="${cnt}">${cnt} шт.</button>`)
+          .join("");
+        bombsPresetsEl.querySelectorAll("[data-bomb-preset]").forEach((btn) => {
+          btn.onclick = () => {
+            if (btn.disabled) return;
+            bombsInput.value = btn.getAttribute("data-bomb-preset");
+            renderUI();
+          };
+        });
+
+        const curBombs = clampBombsForGrid(selectedGrid, bombsInput.value);
+        const curBet = Math.max(1, Math.floor(Number(betInput.value || 5)));
+
+        if (isPlaying) {
+          setControlsDisabled(true);
+          curMultEl.textContent = `${Number(gameState.current_mult || 1).toFixed(2)}x`;
+          nextMultEl.textContent = `${Number(gameState.next_mult || 1).toFixed(2)}x`;
+          bombsStatEl.textContent = `${gameState.bombs_count} / ${gameState.total_cells}`;
+
+          statusMsgEl.className = "popit-banner-msg";
+          statusMsgEl.textContent = gameState.can_cashout
+            ? `Лопнуто ${gameState.opened.length} из ${gameState.safe_total} · можно забрать или продолжить`
+            : "Нажимай на пупырки — избегай скрытых ловушек!";
+
+          if (gameState.can_cashout) {
+            actionBtn.disabled = isBusy;
+            actionBtn.className = "btn-main popit-cashout-btn";
+            actionBtn.textContent = `Забрать ${gameState.cashout_payout} ★ (${Number(gameState.current_mult).toFixed(2)}x)`;
+          } else {
+            actionBtn.disabled = true;
+            actionBtn.className = "btn-main";
+            actionBtn.textContent = "Лопни первую пупырку";
+          }
+        } else {
+          setControlsDisabled(false);
+          const previewNext = computeClientNextMult(lim.cells, curBombs, 1);
+          curMultEl.textContent = isWon
+            ? `${Number(gameState.current_mult || 1).toFixed(2)}x`
+            : (isLost ? "0.00x" : "1.00x");
+          nextMultEl.textContent = `${previewNext.toFixed(2)}x`;
+          bombsStatEl.textContent = `${curBombs} / ${lim.cells}`;
+
+          if (isWon) {
+            statusMsgEl.className = "popit-banner-msg win";
+            statusMsgEl.textContent = `Победа! Выигрыш +${gameState.payout} ★ (${Number(gameState.current_mult).toFixed(2)}x)`;
+          } else if (isLost) {
+            statusMsgEl.className = "popit-banner-msg lose";
+            statusMsgEl.textContent = "Ловушка! Пупырка взорвалась — попробуй снова";
+          } else {
+            statusMsgEl.className = "popit-banner-msg";
+            statusMsgEl.textContent = "Выбери сетку, ловушки и нажми «Играть»";
+          }
+
+          actionBtn.disabled = isBusy;
+          actionBtn.className = "btn-main";
+          actionBtn.textContent = `Играть (${curBet} ★)`;
+        }
+
+        renderGridButtons();
+      }
+
+      async function handleCellClick(cellIndex) {
+        if (isBusy || !gameState || gameState.status !== "playing") return;
+        if (!tg?.initData) {
+          toast("Открой игру в Telegram");
+          return;
+        }
+
+        isBusy = true;
+        playTick();
+        try {
+          const r = await fetch(apiUrl("/api/popit/step"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ initData: tg.initData, cell_index: cellIndex })
+          });
+          const d = await r.json();
+          isBusy = false;
+
+          if (!d.ok) {
+            toast(d.message || "Ошибка хода");
+            renderUI();
+            return;
+          }
+
+          gameState = d.game;
+          if (typeof d.stars_balance === "number") {
+            appState.stars_balance = d.stars_balance;
+            appState.wager_left = d.wager_left;
+            appState.withdrawable_stars = d.withdrawable_stars;
+            updateStarsDisplay(appState.stars_balance);
+            saveCache(appState);
+          }
+
+          if (gameState?.status === "won") {
+            playWin();
+            if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+            toast(`Выигрыш +${gameState.payout} ★!`);
+          } else if (gameState?.status === "lost") {
+            if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+          } else {
+            if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+          }
+
+          renderUI();
+        } catch (_) {
+          isBusy = false;
+          toast("Ошибка сети");
+          renderUI();
+        }
+      }
+
+      async function handleActionClick() {
+        if (isBusy) return;
+        if (!tg?.initData) {
+          toast("Открой игру в Telegram");
+          return;
+        }
+
+        if (gameState && gameState.status === "playing") {
+          if (!gameState.can_cashout) return;
+          isBusy = true;
+          renderUI();
+          try {
+            const r = await fetch(apiUrl("/api/popit/cashout"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ initData: tg.initData })
+            });
+            const d = await r.json();
+            isBusy = false;
+            if (!d.ok) {
+              toast(d.message || "Не удалось забрать");
+              renderUI();
+              return;
+            }
+            gameState = d.game;
+            appState.stars_balance = d.stars_balance;
+            appState.wager_left = d.wager_left;
+            appState.withdrawable_stars = d.withdrawable_stars;
+            updateStarsDisplay(appState.stars_balance);
+            saveCache(appState);
+            playWin();
+            if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+            toast(d.message || "Выигрыш забран!");
+            renderUI();
+          } catch (_) {
+            isBusy = false;
+            toast("Ошибка сети");
+            renderUI();
+          }
+          return;
+        }
+
+        const clampedBombs = clampBombsForGrid(selectedGrid, bombsInput.value);
+        bombsInput.value = String(clampedBombs);
+        const betVal = Math.max(1, Math.floor(Number(betInput.value || 5)));
+        betInput.value = String(betVal);
+
+        if (Number(appState?.stars_balance || 0) < betVal) {
+          toast("Недостаточно звёзд на балансе");
+          return;
+        }
+
+        isBusy = true;
+        renderUI();
+        try {
+          const r = await fetch(apiUrl("/api/popit/start"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              initData: tg.initData,
+              grid_size: selectedGrid,
+              bombs_count: clampedBombs,
+              bet_stars: betVal
+            })
+          });
+          const d = await r.json();
+          isBusy = false;
+          if (!d.ok) {
+            toast(d.message || "Не удалось начать игру");
+            renderUI();
+            return;
+          }
+          gameState = d.game;
+          appState.stars_balance = d.stars_balance;
+          appState.wager_left = d.wager_left;
+          appState.withdrawable_stars = d.withdrawable_stars;
+          updateStarsDisplay(appState.stars_balance);
+          saveCache(appState);
+          playTick();
+          renderUI();
+        } catch (_) {
+          isBusy = false;
+          toast("Ошибка сети");
+          renderUI();
+        }
+      }
+
+      async function loadPopitState() {
+        if (!tg?.initData) return;
+        try {
+          const r = await fetch(apiUrl("/api/popit/state"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ initData: tg.initData })
+          });
+          if (r.status === 403) {
+            navigateToPage("index.html");
+            return;
+          }
+          const d = await r.json();
+          if (d.ok && d.game) {
+            gameState = d.game;
+            if (gameState.status === "playing") {
+              selectedGrid = Number(gameState.grid_size || 5);
+              bombsInput.value = String(gameState.bombs_count || 3);
+              betInput.value = String(gameState.bet_stars || 5);
+            }
+            renderUI();
+          }
+        } catch (_) {}
+      }
+
+      document.querySelectorAll("[data-grid-size]").forEach((btn) => {
+        btn.onclick = () => {
+          if (btn.disabled) return;
+          selectedGrid = Number(btn.getAttribute("data-grid-size"));
+          const lim = GRID_LIMITS[selectedGrid] || GRID_LIMITS[5];
+          bombsInput.value = String(lim.def);
+          if (gameState && gameState.status !== "playing") {
+            gameState = null;
+          }
+          renderUI();
+        };
+      });
+
+      bombsInput.onchange = () => {
+        bombsInput.value = String(clampBombsForGrid(selectedGrid, bombsInput.value));
+        renderUI();
+      };
+      bombsInput.oninput = () => {
+        const lim = GRID_LIMITS[selectedGrid] || GRID_LIMITS[5];
+        const v = clampBombsForGrid(selectedGrid, bombsInput.value);
+        const previewNext = computeClientNextMult(lim.cells, v, 1);
+        nextMultEl.textContent = `${previewNext.toFixed(2)}x`;
+        bombsStatEl.textContent = `${v} / ${lim.cells}`;
+      };
+
+      betInput.oninput = renderUI;
+      document.querySelectorAll("[data-popit-bet]").forEach((btn) => {
+        btn.onclick = () => {
+          if (btn.disabled) return;
+          betInput.value = btn.getAttribute("data-popit-bet");
+          renderUI();
+        };
+      });
+
+      actionBtn.onclick = handleActionClick;
+
+      const session = initGiftezPage("home", {
+        onStateReady(fresh) {
+          appState = fresh;
+          if (!appState.preview_unlocked) {
+            navigateToPage("index.html");
+            return;
+          }
+          loadPopitState();
+        }
+      });
+      if (!session) return;
+      appState = session.state;
+
+      if (typeof appState.preview_unlocked === "boolean" && !appState.preview_unlocked) {
+        navigateToPage("index.html");
+        return;
+      }
+
+      renderUI();
+      if (appState.preview_unlocked) {
+        loadPopitState();
+      }
+    })();
+  </script>
+</body>
+</html>
