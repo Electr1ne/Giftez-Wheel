@@ -2,7 +2,7 @@ const GIFTEZ_CONFIG = {
   BOT_API_URL: "https://bot-1795292735-3673-electr1ne.bothost.tech",
   CHANNEL_USERNAME: "gift_e_z",
   ADMIN_IDS: [963968579],
-  CACHE_KEY: "giftezup_winter_cache_v8",
+  CACHE_KEY: "giftezup_winter_cache_v9",
   EASTER_2021_DEADLINE_TS: 1798750800,
   IMAGES: {
     daily: "./daily.png",
@@ -205,7 +205,7 @@ function navigateToPage(targetFile) {
 }
 
 /* =========================================================
-   ЗНАЧКИ ПОЛЬЗОВАТЕЛЕЙ И ПЛАШКА «АРХИВ #2021»
+   ЗНАЧКИ ПОЛЬЗОВАТЕЛЕЙ, ПЛАШКА «АРХИВ #2021» И УВЕДОМЛЕНИЕ О НАХОДКЕ
 ========================================================= */
 function ensureBadgeStylesAndModal() {
   if (!document.getElementById("giftezBadgeStyles")) {
@@ -216,26 +216,30 @@ function ensureBadgeStylesAndModal() {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 19px;
-        height: 19px;
+        width: 20px;
+        height: 20px;
         padding: 0;
         border: 0;
         background: transparent;
         cursor: pointer;
         flex-shrink: 0;
         vertical-align: middle;
-        border-radius: 5px;
+        border-radius: 6px;
         transition: transform 0.14s ease;
+      }
+      .gz-user-badge-btn.is-profile {
+        width: 26px;
+        height: 26px;
       }
       .gz-user-badge-btn:active {
         transform: scale(0.88);
       }
       .gz-user-badge-btn img {
-        width: 18px;
-        height: 18px;
+        width: 100%;
+        height: 100%;
         object-fit: contain;
         display: block;
-        filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.55));
+        filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.58));
       }
       .gz-logo-lock-box {
         position: absolute;
@@ -300,8 +304,8 @@ function ensureBadgeStylesAndModal() {
         animation: enterSoft 0.18s ease;
       }
       .gz-badge-sheet-icon {
-        width: 58px;
-        height: 58px;
+        width: 60px;
+        height: 60px;
         border-radius: 16px;
         background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.24), rgba(15, 23, 42, 0.9));
         border: 1px solid rgba(125, 211, 252, 0.42);
@@ -330,7 +334,7 @@ function ensureBadgeStylesAndModal() {
           <img id="gzBadgeModalImg" src="./badge.png" onerror="this.src=getFallbackSrc('badge')" alt="" />
         </div>
         <div style="font-size:17px;font-weight:900;color:#f8fafc;" id="gzBadgeModalTitle">Архив #2021</div>
-        <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;" id="gzBadgeModalDesc">
+        <div style="font-size:13px;color:#e2e8f0;line-height:1.48;white-space:normal;word-break:break-word;" id="gzBadgeModalDesc">
           Секретный значок для тех, кто сам нашёл скрытую частоту до наступления нового года.
         </div>
         <button type="button" class="btn-main" id="gzBadgeModalCloseBtn" style="height:40px;min-height:40px;margin-top:4px;">Понятно</button>
@@ -340,6 +344,17 @@ function ensureBadgeStylesAndModal() {
     document.body.appendChild(bd);
     document.getElementById("gzBadgeModalCloseBtn").onclick = () => bd.classList.remove("open");
   }
+}
+
+function showEasterCassetteNotice(titleText, bodyText) {
+  ensureBadgeStylesAndModal();
+  const imgEl = document.getElementById("gzBadgeModalImg");
+  const titleEl = document.getElementById("gzBadgeModalTitle");
+  const descEl = document.getElementById("gzBadgeModalDesc");
+  if (imgEl) imgEl.src = "./badge.png";
+  if (titleEl) titleEl.textContent = titleText;
+  if (descEl) descEl.textContent = bodyText;
+  document.getElementById("gzBadgeInfoBackdrop").classList.add("open");
 }
 
 function openBadgeInfoModal(badgeId = "retro_2021") {
@@ -354,14 +369,15 @@ function openBadgeInfoModal(badgeId = "retro_2021") {
   document.getElementById("gzBadgeInfoBackdrop").classList.add("open");
 }
 
-function renderUserBadgesInline(badges) {
+function renderUserBadgesInline(badges, variant = "default") {
   if (!Array.isArray(badges) || !badges.length) return "";
   ensureBadgeStylesAndModal();
+  const extraCls = variant === "profile" ? " is-profile" : "";
   return badges
     .map((bId) => {
       const meta = USER_BADGES_META[bId];
       if (!meta) return "";
-      return `<button type="button" class="gz-user-badge-btn" title="${escapeHtml(meta.title)}" onclick="event.preventDefault();event.stopPropagation();openBadgeInfoModal('${escapeHtml(meta.id)}');"><img src="${escapeHtml(meta.icon)}" onerror="this.src=getFallbackSrc('badge')" alt="" /></button>`;
+      return `<button type="button" class="gz-user-badge-btn${extraCls}" title="${escapeHtml(meta.title)}" onclick="event.preventDefault();event.stopPropagation();openBadgeInfoModal('${escapeHtml(meta.id)}');"><img src="${escapeHtml(meta.icon)}" onerror="this.src=getFallbackSrc('badge')" alt="" /></button>`;
     })
     .join("");
 }
@@ -666,7 +682,9 @@ function bindLogoEasterLock(brandEl, state, onRefresh) {
         }
         playWin();
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-        toast(d.message || "📼 Кассета перемотана на 2021-й... Воспроизведение начнётся 01.01 в 00:00.");
+        const title = d.status === "already" ? "Архив #2021" : "Секрет разгадан!";
+        const bodyTxt = d.message || "📼 Кассета перемотана на 2021-й... Воспроизведение начнётся 01.01 в 00:00.";
+        showEasterCassetteNotice(title, bodyTxt);
         if (onRefresh) await onRefresh();
       } else if (d && d.message) {
         toast(d.message);
@@ -695,11 +713,11 @@ function bindLogoEasterLock(brandEl, state, onRefresh) {
           resetLock();
         }
       }
-    }, 1100);
+    }, 1650);
 
     expireTimer = setTimeout(() => {
       resetLock();
-    }, 4500);
+    }, 6500);
   }
 
   brandEl.onclick = (e) => {

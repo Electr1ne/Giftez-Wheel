@@ -6,6 +6,26 @@
   <title>GiftezUp — Кейсы и игры</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .popit-tile-art {
+      width: clamp(92px, 27vw, 124px) !important;
+      height: clamp(92px, 27vw, 124px) !important;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible !important;
+    }
+    .popit-tile-art img {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+      max-height: none !important;
+      object-fit: contain !important;
+      transform: scale(1.16);
+      filter: drop-shadow(0 6px 14px rgba(56, 189, 248, 0.35));
+    }
+  </style>
 </head>
 <body>
   <div class="app">
@@ -198,7 +218,7 @@
                 <div class="game-tile-title" style="font-size:17px;">Поп-ит</div>
                 <div class="game-tile-wide-sub">Лопай пупырки, обходи ловушки и забирай множитель в любой момент</div>
               </div>
-              <div class="game-tile-art">
+              <div class="game-tile-art popit-tile-art">
                 <img src="./popit.png" onerror="this.src=getFallbackSrc('gift')" alt="Поп-ит" />
               </div>
             </a>
@@ -250,7 +270,7 @@
                   <p>Лопай пупырки на поле 3×3, 5×5 или 10×10 и забирай множитель</p>
                 </div>
                 <div class="upgrade-badge-box">
-                  <img src="./popit.png" onerror="this.src=getFallbackSrc('gift')" class="banner-mode-icon" alt="" />
+                  <img src="./popit.png" onerror="this.src=getFallbackSrc('gift')" class="banner-mode-icon" style="width:38px;height:38px;object-fit:contain;" alt="" />
                   <span>СОЛО</span>
                 </div>
               </a>
