@@ -78,8 +78,8 @@
     /* Колесо (чёткий Retina Canvas) */
     .wheel-wrap {
       position: relative;
-      width: 268px;
-      height: 268px;
+      width: 282px;
+      height: 282px;
       margin: 0 auto;
       display: flex;
       align-items: center;
@@ -88,14 +88,14 @@
     }
 
     #upgradeDial {
-      width: 268px;
-      height: 268px;
+      width: 282px;
+      height: 282px;
       display: block;
     }
 
     .wheel-center-info {
       position: absolute;
-      inset: 62px;
+      inset: 68px;
       border-radius: 50%;
       display: flex;
       flex-direction: column;
@@ -158,7 +158,7 @@
     }
 
     .btn-upgrade-main:disabled {
-      opacity: 0.55;
+      opacity: 0.52;
       cursor: not-allowed;
       box-shadow: none;
     }
@@ -224,6 +224,11 @@
     .upg-num-field:focus-within {
       border-color: #38bdf8;
       box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+    }
+
+    .upg-num-field.invalid-field {
+      border-color: rgba(244, 63, 94, 0.72);
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.16);
     }
 
     .upg-num-field input {
@@ -309,6 +314,10 @@
       transition: border-color 0.15s ease, transform 0.12s ease;
     }
 
+    .gift-pick-card.invalid-field {
+      border-color: rgba(244, 63, 94, 0.72);
+    }
+
     .gift-pick-card:active {
       transform: scale(0.98);
       border-color: #38bdf8;
@@ -342,7 +351,7 @@
       color: #7dd3fc;
     }
 
-    /* Пресеты под целью (как на референсе) */
+    /* Пресеты под целью */
     .presets-bar {
       display: flex;
       flex-direction: column;
@@ -400,7 +409,7 @@
       box-shadow: 0 0 12px rgba(56, 189, 248, 0.24);
     }
 
-    /* Горизонтальная лента выбора подарков в режиме Подарок */
+    /* Сетка выбора подарков в режиме Подарок */
     .gifts-strip {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -430,6 +439,10 @@
       box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
     }
 
+    .gift-mini-card.disabled-gift {
+      opacity: 0.42;
+    }
+
     .gift-mini-card img {
       width: 30px;
       height: 30px;
@@ -452,7 +465,7 @@
       color: #7dd3fc;
     }
 
-    /* Модалка настроек (по референсу в зимнем стиле) */
+    /* Модалка настроек */
     .upg-settings-sheet {
       width: 100%;
       max-width: 390px;
@@ -558,7 +571,7 @@
 
     <div class="upg-top-tools fade-in">
       <a class="btn-mini-refresh" href="index.html">&lt; Назад</a>
-      <span class="pill-ice">АПГРЕЙДЕР • RTP 100%</span>
+      <span class="pill-ice">АПГРЕЙДЕР</span>
       <div class="upg-tool-group">
         <button type="button" class="upg-icon-btn" id="btnQuickSpeed" title="Ускоренная прокрутка">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -591,7 +604,7 @@
           <polyline points="17 11 12 6 7 11"></polyline>
           <polyline points="17 18 12 13 7 18"></polyline>
         </svg>
-        <span>Улучшить</span>
+        <span id="btnRunUpgradeLabel">Улучшить</span>
       </button>
 
       <!-- Слева: Ваша ставка (поле ввода без ползунка) | Справа: Цель (Подарок или Звёзды) -->
@@ -603,7 +616,7 @@
             <span class="upg-max-hint" id="lblMaxBal">max 0 ★</span>
           </div>
 
-          <div class="upg-num-field">
+          <div class="upg-num-field" id="betFieldWrap">
             <input type="number" id="upBetInput" min="1" max="100000" value="10" inputmode="numeric" />
             <span class="star-tag">★</span>
           </div>
@@ -663,7 +676,7 @@
     </div>
   </div>
 
-  <!-- Модальное окно настроек апгрейдера (по референсу) -->
+  <!-- Модальное окно настроек апгрейдера -->
   <div class="backdrop" id="upgSettingsBackdrop">
     <div class="upg-settings-sheet" onclick="event.stopPropagation()">
       <div class="card-head">
@@ -725,14 +738,14 @@
           <div class="set-radio-dot"></div>
           <div>
             <div style="font-size:13px;font-weight:800;">Обычная</div>
-            <div class="row-sub" style="font-size:11px;">Плавная классическая прокрутка колеса</div>
+            <div class="row-sub" style="font-size:11px;">Длинная плавная прокрутка с долгим замедлением</div>
           </div>
         </div>
         <div class="set-radio-row" id="optSpeedFast">
           <div class="set-radio-dot"></div>
           <div>
             <div style="font-size:13px;font-weight:800;">Ускоренная</div>
-            <div class="row-sub" style="font-size:11px;">Быстрая прокрутка для динамичной игры</div>
+            <div class="row-sub" style="font-size:11px;">Быстрая динамичная прокрутка</div>
           </div>
         </div>
       </div>
@@ -784,7 +797,7 @@
 
       const canvas = document.getElementById("upgradeDial");
       const g = canvas.getContext("2d");
-      const DIAL_SIZE = 268;
+      const DIAL_SIZE = 282;
 
       function setupRetinaCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -813,15 +826,28 @@
         return Number(selectedGift.stars || 15);
       }
 
-      // 100% RTP с ограничением строго в диапазоне [0.10%, 80.00%]
+      function isStakeValid() {
+        return getBet() < getTargetStars();
+      }
+
       function getChance() {
         const bet = getBet();
         const tStars = getTargetStars();
+        if (bet >= tStars) return 0;
         const rawPct = (bet / Math.max(1, tStars)) * 100;
         return Math.min(80, Math.max(0.1, Number(rawPct.toFixed(2))));
       }
 
       function getChanceTheme(pct) {
+        if (pct <= 0) {
+          return {
+            c1: "#f43f5e",
+            c2: "#fb7185",
+            glow: "rgba(244, 63, 94, 0.45)",
+            text: "#fda4af",
+            label: "ставка ≥ цели"
+          };
+        }
         if (pct >= 50) {
           return {
             c1: "#38bdf8",
@@ -849,30 +875,55 @@
         };
       }
 
+      function drawScaleBadge(text, x, y) {
+        g.save();
+        g.font = "800 9.5px system-ui, -apple-system, sans-serif";
+        const padX = 5;
+        const w = g.measureText(text).width + padX * 2;
+        const h = 15;
+        const rx = x - w / 2;
+        const ry = y - h / 2;
+
+        g.fillStyle = "rgba(6, 10, 19, 0.92)";
+        g.beginPath();
+        g.roundRect(rx, ry, w, h, 5);
+        g.fill();
+
+        g.strokeStyle = "rgba(148, 197, 255, 0.34)";
+        g.lineWidth = 1;
+        g.stroke();
+
+        g.fillStyle = "#e2e8f0";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(text, x, y + 0.5);
+        g.restore();
+      }
+
       function drawDial(pct, deg, speedNorm = 0) {
         const cx = DIAL_SIZE / 2;
         const cy = DIAL_SIZE / 2;
-        const outerR = 108;
-        const innerR = 78;
+        const outerR = 104;
+        const innerR = 74;
 
         g.clearRect(0, 0, DIAL_SIZE, DIAL_SIZE);
 
-        // Внешний тонкий обод с рисками (как на референсе)
+        // Внешний тонкий обод с рисками
         g.beginPath();
-        g.arc(cx, cy, outerR + 14, 0, Math.PI * 2);
-        g.strokeStyle = "rgba(148, 197, 255, 0.14)";
+        g.arc(cx, cy, outerR + 13, 0, Math.PI * 2);
+        g.strokeStyle = "rgba(148, 197, 255, 0.16)";
         g.lineWidth = 1;
         g.stroke();
 
         for (let i = 0; i < 60; i++) {
           const a = (i * 6 - 90) * (Math.PI / 180);
           const isMajor = i % 5 === 0;
-          const r1 = outerR + 14;
-          const r2 = outerR + (isMajor ? 22 : 18);
+          const r1 = outerR + 13;
+          const r2 = outerR + (isMajor ? 20 : 17);
           g.beginPath();
           g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
           g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
-          g.strokeStyle = isMajor ? "rgba(186, 230, 253, 0.42)" : "rgba(148, 197, 255, 0.16)";
+          g.strokeStyle = isMajor ? "rgba(186, 230, 253, 0.45)" : "rgba(148, 197, 255, 0.16)";
           g.lineWidth = isMajor ? 1.5 : 1;
           g.stroke();
         }
@@ -880,17 +931,17 @@
         // Тёмное кольцо шкалы
         g.beginPath();
         g.arc(cx, cy, outerR - 4, 0, Math.PI * 2);
-        g.strokeStyle = "rgba(15, 23, 42, 0.95)";
+        g.strokeStyle = "rgba(15, 23, 42, 0.96)";
         g.lineWidth = 22;
         g.stroke();
 
         g.beginPath();
         g.arc(cx, cy, outerR + 7, 0, Math.PI * 2);
-        g.strokeStyle = "rgba(148, 197, 255, 0.18)";
+        g.strokeStyle = "rgba(148, 197, 255, 0.2)";
         g.lineWidth = 1.2;
         g.stroke();
 
-        // Центральный диск с шевронами (как на референсе, в зимних тонах)
+        // Центральный диск с шевронами
         const discGrad = g.createRadialGradient(cx, cy - 28, 8, cx, cy, innerR);
         discGrad.addColorStop(0, "#172542");
         discGrad.addColorStop(1, "#090f1d");
@@ -898,26 +949,25 @@
         g.arc(cx, cy, innerR, 0, Math.PI * 2);
         g.fillStyle = discGrad;
         g.fill();
-        g.strokeStyle = "rgba(125, 211, 252, 0.24)";
+        g.strokeStyle = "rgba(125, 211, 252, 0.26)";
         g.lineWidth = 1.4;
         g.stroke();
 
-        // Фоновые шевроны апгрейда в центре
         g.save();
         g.strokeStyle = "rgba(125, 211, 252, 0.08)";
         g.lineWidth = 7;
         g.lineCap = "round";
         g.lineJoin = "round";
-        [-16, 4, 24].forEach((offsetY) => {
+        [-15, 4, 23].forEach((offsetY) => {
           g.beginPath();
-          g.moveTo(cx - 22, cy + offsetY + 10);
+          g.moveTo(cx - 21, cy + offsetY + 9);
           g.lineTo(cx, cy + offsetY - 8);
-          g.lineTo(cx + 22, cy + offsetY + 10);
+          g.lineTo(cx + 21, cy + offsetY + 9);
           g.stroke();
         });
         g.restore();
 
-        // Активный сектор выигрыша (снизу вверх симметрично от 6 часов, как на референсе)
+        // Активный сектор выигрыша (симметрично от 6 часов)
         const theme = getChanceTheme(pct);
         const spanRad = Math.PI * 2 * (pct / 100);
         const bottomRad = Math.PI / 2;
@@ -945,7 +995,6 @@
           g.stroke();
           g.restore();
 
-          // Тонкая подсветка внешнего канта дуги
           g.beginPath();
           g.arc(cx, cy, outerR + 7, startRad, endRad);
           g.strokeStyle = flashColor || theme.c1;
@@ -953,27 +1002,24 @@
           g.stroke();
         }
 
-        // Подписи шкалы 100% / 50% / 50%
-        g.fillStyle = "rgba(148, 163, 184, 0.72)";
-        g.font = "700 9px system-ui, -apple-system, sans-serif";
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.fillText("100%", cx, cy - outerR + 4);
-        g.fillText("50%", cx - outerR + 14, cy);
-        g.fillText("50%", cx + outerR - 14, cy);
-
         // Шлейф при быстром вращении стрелки
         if (speedNorm > 0.03) {
-          const tailSpan = Math.min(58, speedNorm * 62) * (Math.PI / 180);
+          const tailSpan = Math.min(68, speedNorm * 72) * (Math.PI / 180);
           const headRad = (90 + deg) * (Math.PI / 180);
           g.beginPath();
           g.arc(cx, cy, outerR - 4, headRad - tailSpan, headRad);
-          g.strokeStyle = `rgba(224, 242, 254, ${Math.min(0.45, speedNorm * 0.5)})`;
+          g.strokeStyle = `rgba(224, 242, 254, ${Math.min(0.5, speedNorm * 0.55)})`;
           g.lineWidth = 16;
           g.stroke();
         }
 
-        // Стрелка-указатель (в нулевом положении указывает ровно на 6 часов в центр дуги выигрыша)
+        // Чёткие контрастные бейджи шкалы: 100% сверху, 50% слева и справа, 0% снизу
+        drawScaleBadge("100%", cx, cy - outerR - 23);
+        drawScaleBadge("50%", cx - outerR - 22, cy);
+        drawScaleBadge("50%", cx + outerR + 22, cy);
+        drawScaleBadge("0%", cx, cy + outerR + 23);
+
+        // Стрелка-указатель
         g.save();
         g.translate(cx, cy);
         g.rotate((deg * Math.PI) / 180);
@@ -982,17 +1028,17 @@
         g.shadowBlur = 12;
 
         g.beginPath();
-        g.moveTo(0, innerR + 4);
-        g.lineTo(-7.5, outerR + 12);
-        g.lineTo(0, outerR + 7);
-        g.lineTo(7.5, outerR + 12);
+        g.moveTo(0, innerR + 3);
+        g.lineTo(-7.5, outerR + 11);
+        g.lineTo(0, outerR + 6);
+        g.lineTo(7.5, outerR + 11);
         g.closePath();
         g.fillStyle = "#f8fafc";
         g.fill();
 
         g.beginPath();
-        g.moveTo(0, innerR + 6);
-        g.lineTo(0, outerR + 6);
+        g.moveTo(0, innerR + 5);
+        g.lineTo(0, outerR + 5);
         g.strokeStyle = "#38bdf8";
         g.lineWidth = 2;
         g.stroke();
@@ -1003,25 +1049,42 @@
       function syncUI() {
         const bet = getBet();
         const tStars = getTargetStars();
+        const valid = bet < tStars;
         const pct = getChance();
         const theme = getChanceTheme(pct);
-        const mult = (tStars / Math.max(1, bet)).toFixed(2);
+        const mult = valid ? (tStars / Math.max(1, bet)).toFixed(2) : "—";
         const bal = Number(appState?.stars_balance || 0);
 
         document.getElementById("lblMaxBal").textContent = `max ${bal} ★`;
-        document.getElementById("upPctText").textContent = `${pct.toFixed(2)}%`;
+        document.getElementById("upPctText").textContent = valid ? `${pct.toFixed(2)}%` : "0.00%";
         document.getElementById("upPctText").style.color = flashColor || theme.text;
         document.getElementById("upRiskText").textContent = theme.label;
         document.getElementById("upRiskText").style.color = flashColor || theme.text;
-        document.getElementById("upMultText").textContent = `x${mult}`;
+        document.getElementById("upMultText").textContent = valid ? `x${mult}` : "Недоступно";
+
+        document.getElementById("betFieldWrap").classList.toggle("invalid-field", !valid);
+        document.getElementById("targetGiftBox").classList.toggle("invalid-field", !valid && targetMode === "gift");
+        document.getElementById("targetStarsBox").classList.toggle("invalid-field", !valid && targetMode === "stars");
+
+        const runBtn = document.getElementById("btnRunUpgrade");
+        const runLbl = document.getElementById("btnRunUpgradeLabel");
+        if (!busy) {
+          runBtn.disabled = !valid;
+          runLbl.textContent = valid ? "Улучшить" : "Ставка должна быть меньше цели";
+        }
 
         if (targetMode === "gift") {
           document.getElementById("cardTargetImg").src = getImageSrc(selectedGift.icon);
           document.getElementById("cardTargetName").textContent = selectedGift.name;
           document.getElementById("cardTargetCost").textContent = `${selectedGift.stars} ★`;
-          document.getElementById("targetPayoutHint").textContent = `Награда: +${selectedGift.stars} ★ на баланс`;
+          document.getElementById("targetPayoutHint").textContent = valid
+            ? `Награда: +${selectedGift.stars} ★ на баланс`
+            : "Выбери подарок дороже ставки";
+          renderTargetsGrid();
         } else {
-          document.getElementById("targetPayoutHint").textContent = `Награда: +${tStars} ★ на баланс`;
+          document.getElementById("targetPayoutHint").textContent = valid
+            ? `Награда: +${tStars} ★ на баланс`
+            : "Укажи цель больше ставки";
         }
 
         drawDial(pct, pointerDeg, pointerSpeed);
@@ -1029,9 +1092,10 @@
 
       function renderTargetsGrid() {
         const grid = document.getElementById("upTargetsGrid");
+        const bet = getBet();
         grid.innerHTML = TARGETS.map(
           (t) => `
-            <button type="button" class="gift-mini-card ${t.id === selectedGift.id ? "active" : ""}" data-tid="${t.id}">
+            <button type="button" class="gift-mini-card ${t.id === selectedGift.id ? "active" : ""} ${t.stars <= bet ? "disabled-gift" : ""}" data-tid="${t.id}">
               <img src="${getImageSrc(t.icon)}" onerror="this.src=getFallbackSrc('${t.id}')" alt="" />
               <div class="g-name">${escapeHtml(t.name)}</div>
               <div class="g-cost">${t.stars} ★</div>
@@ -1047,26 +1111,27 @@
               selectedGift = found;
               activePresetKey = "";
               renderPresetsRow();
-              renderTargetsGrid();
               syncUI();
             }
           };
         });
       }
 
-      // Подбор ближайшего подарка или точной цели в звёздах под нужный целевой размер (targetStars)
       function applyTargetByIdealStars(idealTargetStars, presetKey) {
         if (busy) return;
+        const bet = getBet();
         activePresetKey = presetKey;
-        const clampedIdeal = Math.max(2, Math.min(100000, Math.round(idealTargetStars)));
+        const clampedIdeal = Math.max(bet + 1, Math.min(100000, Math.round(idealTargetStars)));
 
         if (targetMode === "stars") {
           document.getElementById("upTargetStarsInput").value = String(clampedIdeal);
           document.getElementById("presetMatchHint").textContent = `Цель: ${clampedIdeal} ★`;
         } else {
-          let bestGift = TARGETS[0];
-          let bestDiff = Math.abs(TARGETS[0].stars - clampedIdeal);
-          for (const item of TARGETS) {
+          const validGifts = TARGETS.filter((x) => x.stars > bet);
+          const pool = validGifts.length ? validGifts : TARGETS;
+          let bestGift = pool[0];
+          let bestDiff = Math.abs(pool[0].stars - clampedIdeal);
+          for (const item of pool) {
             const diff = Math.abs(item.stars - clampedIdeal);
             if (diff < bestDiff) {
               bestDiff = diff;
@@ -1074,8 +1139,10 @@
             }
           }
           selectedGift = bestGift;
-          renderTargetsGrid();
-          document.getElementById("presetMatchHint").textContent = `Подобран: ${bestGift.name} (${bestGift.stars} ★)`;
+          document.getElementById("presetMatchHint").textContent =
+            bestGift.stars > bet
+              ? `Подобран: ${bestGift.name} (${bestGift.stars} ★)`
+              : "Нет подарка дороже текущей ставки";
         }
 
         renderPresetsRow();
@@ -1136,6 +1203,13 @@
         document.getElementById("targetGiftBox").style.display = mode === "gift" ? "flex" : "none";
         document.getElementById("targetStarsBox").style.display = mode === "stars" ? "flex" : "none";
         document.getElementById("giftsCatalogWrap").style.display = mode === "gift" ? "flex" : "none";
+        if (mode === "stars") {
+          const bet = getBet();
+          const curTarget = Number(document.getElementById("upTargetStarsInput").value || 0);
+          if (curTarget <= bet) {
+            document.getElementById("upTargetStarsInput").value = String(Math.min(100000, bet * 2));
+          }
+        }
         renderPresetsRow();
         syncUI();
       }
@@ -1143,7 +1217,7 @@
       document.getElementById("modeGiftBtn").onclick = () => setTargetMode("gift");
       document.getElementById("modeStarsBtn").onclick = () => setTargetMode("stars");
 
-      // Настройки (модалка + быстрая кнопка молнии)
+      // Настройки
       function syncQuickSpeedBtn() {
         document.getElementById("btnQuickSpeed").classList.toggle("active", upgSettings.fastSpin);
       }
@@ -1230,11 +1304,11 @@
         toast("Настройки сохранены");
       };
 
-      // Плавная кривая вращения без рывков
+      // Динамичная кривая: энергичный плавный разгон (14% времени) и затяжное интригующее замедление (86% времени)
       function smoothUpgradeCurve(t) {
-        const split = 0.16;
-        const pIn = 2.0;
-        const pOut = 5.4;
+        const split = 0.14;
+        const pIn = 2.35;
+        const pOut = 6.2;
         const w1 = split / pIn;
         const w2 = (1 - split) / pOut;
         const sum = w1 + w2;
@@ -1244,13 +1318,12 @@
         return 1 - (w2 / sum) * Math.pow((1 - t) / (1 - split), pOut);
       }
 
-      // Расчёт конечного угла стрелки: зелёная/ледяная зона всегда снизу по центру (0° ± halfSpan)
       function computeTargetLandingDeg(won, chancePct) {
         const halfSpanDeg = (chancePct / 100) * 180;
         let offsetFromCenter = 0;
 
         if (won) {
-          const safeHalf = Math.max(0.15, halfSpanDeg * 0.85);
+          const safeHalf = Math.max(0.15, halfSpanDeg * 0.84);
           offsetFromCenter = (Math.random() * 2 - 1) * safeHalf;
         } else {
           const loseSpanDeg = Math.max(2, 360 - halfSpanDeg * 2);
@@ -1260,19 +1333,19 @@
         }
 
         const normAngle = ((offsetFromCenter % 360) + 360) % 360;
-        const loops = upgSettings.fastSpin ? 5 : 9;
+        const loops = upgSettings.fastSpin ? 7 : 12;
         return 360 * loops + normAngle;
       }
 
       function animatePointer(totalDeg) {
         return new Promise((resolve) => {
           const t0 = performance.now();
-          const dur = upgSettings.fastSpin ? 2400 : 5600;
+          const dur = upgSettings.fastSpin ? 3400 : 7400;
           const pct = getChance();
           const startDeg = ((pointerDeg % 360) + 360) % 360;
           const deltaDeg = totalDeg - startDeg;
           let lastDeg = startDeg;
-          let lastTickStep = Math.floor(startDeg / 18);
+          let lastTickStep = Math.floor(startDeg / 15);
 
           function step(now) {
             const p = Math.min(1, (now - t0) / dur);
@@ -1281,13 +1354,13 @@
 
             const instDelta = Math.max(0, pointerDeg - lastDeg);
             lastDeg = pointerDeg;
-            pointerSpeed = Math.min(1, instDelta / 12);
+            pointerSpeed = Math.min(1, instDelta / 14);
 
-            const tickStep = Math.floor(pointerDeg / 18);
+            const tickStep = Math.floor(pointerDeg / 15);
             if (tickStep !== lastTickStep) {
               lastTickStep = tickStep;
               playTick();
-              if (tg?.HapticFeedback && p > 0.06 && p < 0.97) {
+              if (tg?.HapticFeedback && p > 0.05 && p < 0.98) {
                 tg.HapticFeedback.selectionChanged();
               }
             }
@@ -1367,6 +1440,11 @@
         const bet = getBet();
         const tStars = getTargetStars();
 
+        if (bet >= tStars) {
+          toast("Ставка должна быть меньше цели апгрейда");
+          return;
+        }
+
         if (!tg?.initData) {
           toast("Открой в Telegram");
           return;
@@ -1377,7 +1455,9 @@
         const card = document.getElementById("upgraderCard");
         card.className = "upg-shell fade-in";
         const btn = document.getElementById("btnRunUpgrade");
+        const btnLbl = document.getElementById("btnRunUpgradeLabel");
         btn.disabled = true;
+        btnLbl.textContent = "Крутим...";
 
         try {
           const payload = {
@@ -1396,7 +1476,7 @@
           const d = await r.json();
           if (!d.ok) {
             busy = false;
-            btn.disabled = false;
+            syncUI();
             toast(d.message || "Ошибка апгрейда");
             return;
           }
@@ -1412,7 +1492,6 @@
           saveCache(appState);
 
           busy = false;
-          btn.disabled = false;
 
           if (d.won) {
             flashColor = "#38bdf8";
@@ -1430,7 +1509,7 @@
           }
         } catch (_) {
           busy = false;
-          btn.disabled = false;
+          syncUI();
           toast("Ошибка сети");
         }
       };
