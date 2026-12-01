@@ -131,6 +131,10 @@
           <input type="number" class="field-input field-sm" id="admTargetStars" placeholder="Звёзд (★)" />
         </div>
         <div class="grid-2">
+          <button type="button" class="btn-ice-sm btn-sm-act" id="admStarsModeWagerBtn">Только ставки / кейсы</button>
+          <button type="button" class="btn-soft btn-sm-act" id="admStarsModeWithdrawBtn">Доступны к выводу</button>
+        </div>
+        <div class="grid-2">
           <button type="button" class="btn-ice-sm btn-sm-act" id="admGiveBtn">+ Выдать ★</button>
           <button type="button" class="btn-red-sm btn-sm-act" id="admTakeBtn">- Списать ★</button>
         </div>
@@ -231,7 +235,7 @@
         </div>
 
         <button type="button" class="btn-red-sm btn-sm-act" id="admResetGamesHistoryBtn" style="width:100%;">
-          Сбросить историю «Лавины» (перед 1 дек)
+          Сбросить историю «Лавины»
         </button>
 
         <input type="text" class="field-input field-sm" id="admEventUserInput" placeholder="@username для сброса снежинок" />
@@ -301,7 +305,7 @@
         <div class="compact-row">
           <div>
             <div class="row-title">Мой вид (Админ)</div>
-            <div class="row-sub">Превью зимней витрины</div>
+            <div class="row-sub">Версия витрины для администратора</div>
           </div>
           <button type="button" class="btn-ice-sm btn-sm-act" id="btnUiAdminVer">v2</button>
         </div>
@@ -309,9 +313,9 @@
         <div class="compact-row">
           <div>
             <div class="row-title">Вид для всех игроков</div>
-            <div class="row-sub">Публичная витрина до 1 дек</div>
+            <div class="row-sub">Актуальная витрина для всех пользователей</div>
           </div>
-          <button type="button" class="btn-soft btn-sm-act" id="btnUiPublicVer">v1</button>
+          <button type="button" class="btn-ice-sm btn-sm-act" id="btnUiPublicVer">v2</button>
         </div>
 
         <div class="compact-row">
@@ -347,6 +351,7 @@
     (function () {
       let appState = null;
       let promoRewardType = "stars";
+      let grantStarsWithdrawable = false;
 
       document.querySelectorAll("[data-adm-tab]").forEach((btn) => {
         btn.onclick = () => {
@@ -393,7 +398,7 @@
           maintenance: false,
           update: false,
           ui_admin_version: "v2",
-          ui_public_version: "v1",
+          ui_public_version: "v2",
           event_snowflakes_enabled: true,
           admin_scratch_xray: false
         };
@@ -401,7 +406,7 @@
         const btnAdmV = document.getElementById("btnUiAdminVer");
         const btnPubV = document.getElementById("btnUiPublicVer");
         const admVer = m.ui_admin_version || "v2";
-        const pubVer = m.ui_public_version || "v1";
+        const pubVer = m.ui_public_version || "v2";
 
         btnAdmV.textContent = admVer.toUpperCase();
         btnPubV.textContent = pubVer.toUpperCase();
@@ -473,7 +478,7 @@
         if (!appState) return;
         btnEl.disabled = true;
         const m = appState.system_modes || {};
-        const cur = scope === "admin" ? (m.ui_admin_version || "v2") : (m.ui_public_version || "v1");
+        const cur = scope === "admin" ? (m.ui_admin_version || "v2") : (m.ui_public_version || "v2");
         const nextVer = cur === "v2" ? "v1" : "v2";
         const d = await adminPost("/api/admin/ui_version", { scope, version: nextVer });
         btnEl.disabled = false;
@@ -834,6 +839,21 @@
       btnUpd.onclick = () => toggleMode("update", btnUpd);
       document.getElementById("admReloadReqsBtn").onclick = loadRequests;
 
+      const btnStarsModeWager = document.getElementById("admStarsModeWagerBtn");
+      const btnStarsModeWithdraw = document.getElementById("admStarsModeWithdrawBtn");
+
+      btnStarsModeWager.onclick = () => {
+        grantStarsWithdrawable = false;
+        btnStarsModeWager.className = "btn-ice-sm btn-sm-act";
+        btnStarsModeWithdraw.className = "btn-soft btn-sm-act";
+      };
+
+      btnStarsModeWithdraw.onclick = () => {
+        grantStarsWithdrawable = true;
+        btnStarsModeWithdraw.className = "btn-ice-sm btn-sm-act";
+        btnStarsModeWager.className = "btn-soft btn-sm-act";
+      };
+
       async function mutateStars(sign, btnEl) {
         const username = document.getElementById("admTargetUser").value.trim();
         const val = Math.abs(Number(document.getElementById("admTargetStars").value || 0));
@@ -842,7 +862,11 @@
           return;
         }
         btnEl.disabled = true;
-        const d = await adminPost("/api/admin/user_stars", { username, delta: sign * val });
+        const d = await adminPost("/api/admin/user_stars", {
+          username,
+          delta: sign * val,
+          withdrawable: grantStarsWithdrawable
+        });
         btnEl.disabled = false;
         if (d) {
           toast(d.message || "Готово");
