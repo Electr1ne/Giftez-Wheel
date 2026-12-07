@@ -308,6 +308,35 @@
 
       <div class="compact-card">
         <div class="compact-head">
+          <h3>Адвент-календарь</h3>
+          <span class="pill-ice">ADMIN</span>
+        </div>
+        <div class="compact-row">
+          <div>
+            <div class="row-title">Доступ к будущим дням (только мне)</div>
+            <div class="row-sub">Открывает будущие дни только в твоём аккаунте администратора. Игроки видят обычный календарь.</div>
+          </div>
+          <button type="button" class="btn-soft btn-sm-act" id="btnAdventFutureUnlock">ВЫКЛ</button>
+        </div>
+        <div class="compact-row" style="align-items:flex-end;">
+          <div style="flex:1;min-width:180px;">
+            <div class="row-title">Сброс календаря игроку</div>
+            <div class="row-sub">Очистить только отметки календаря указанного пользователя. Баланс и уже выданные награды не меняются.</div>
+            <input type="text" class="field-input field-sm" id="admAdventResetUserInput" placeholder="@username игрока" style="margin-top:8px;width:100%;" />
+          </div>
+          <button type="button" class="btn-red-sm btn-sm-act" id="btnAdventResetUser">Сбросить игроку</button>
+        </div>
+        <div class="compact-row">
+          <div>
+            <div class="row-title">Сбросить мой календарь</div>
+            <div class="row-sub">Сбрасывает только твои отметки и закрывает будущие дни в твоём аккаунте администратора.</div>
+          </div>
+          <button type="button" class="btn-red-sm btn-sm-act" id="btnAdventResetSelf">Сбросить мне</button>
+        </div>
+      </div>
+
+      <div class="compact-card">
+        <div class="compact-head">
           <h3>Значок «Архив #2021»</h3>
           <span class="pill-ice">BADGE</span>
         </div>
@@ -450,7 +479,7 @@
           popit_preview_public: false
         };
 
-        const btnPopitAdm = document.getElementById("btnPopitPreviewAdmin");
+      const btnPopitAdm = document.getElementById("btnPopitPreviewAdmin");
         const btnPopitPub = document.getElementById("btnPopitPreviewPublic");
         const popAdmOn = Boolean(m.popit_preview_admin);
         const popPubOn = Boolean(m.popit_preview_public);
@@ -681,6 +710,60 @@
       syncModeLabels();
       loadRequests();
       loadPendingIdeasCount();
+
+      const btnAdventUnlock = document.getElementById("btnAdventFutureUnlock");
+      let adventFutureEnabled = false;
+      if (btnAdventUnlock) {
+        adminPost("/api/admin/advent_control", { action: "status" }).then((adventStatus) => {
+          if (!adventStatus) return;
+          adventFutureEnabled = Boolean(adventStatus.enabled);
+          btnAdventUnlock.textContent = adventFutureEnabled ? "ВКЛ" : "ВЫКЛ";
+          btnAdventUnlock.className = adventFutureEnabled ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+        });
+        btnAdventUnlock.onclick = async () => {
+          const nextEnabled = !adventFutureEnabled;
+          btnAdventUnlock.disabled = true;
+          const d = await adminPost("/api/admin/advent_control", { action: "toggle_future", enabled: nextEnabled });
+          btnAdventUnlock.disabled = false;
+          if (d) {
+            adventFutureEnabled = Boolean(d.enabled);
+            btnAdventUnlock.textContent = adventFutureEnabled ? "ВКЛ" : "ВЫКЛ";
+            btnAdventUnlock.className = adventFutureEnabled ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+            toast(d.message || "Настройка календаря обновлена");
+          }
+        };
+      }
+      const btnAdventResetUser = document.getElementById("btnAdventResetUser");
+      const adventResetUserInput = document.getElementById("admAdventResetUserInput");
+      if (btnAdventResetUser) {
+        btnAdventResetUser.onclick = async () => {
+          const username = (adventResetUserInput?.value || "").trim().replace(/^@/, "");
+          if (!username) { toast("Укажи @username игрока"); return; }
+          if (!confirm(`Сбросить календарь только для @${username}?`)) return;
+          btnAdventResetUser.disabled = true;
+          const d = await adminPost("/api/admin/advent_control", { action: "reset_user", username });
+          btnAdventResetUser.disabled = false;
+          if (d) toast(d.message || (d.ok ? "Календарь игрока сброшен" : "Не удалось сбросить календарь"));
+        };
+      }
+
+      const btnAdventResetSelf = document.getElementById("btnAdventResetSelf");
+      if (btnAdventResetSelf) {
+        btnAdventResetSelf.onclick = async () => {
+          if (!confirm("Сбросить только твой календарь администратора?")) return;
+          btnAdventResetSelf.disabled = true;
+          const d = await adminPost("/api/admin/advent_control", { action: "reset_self" });
+          btnAdventResetSelf.disabled = false;
+          if (d) {
+            adventFutureEnabled = false;
+            if (btnAdventUnlock) {
+              btnAdventUnlock.textContent = "ВЫКЛ";
+              btnAdventUnlock.className = "btn-soft btn-sm-act";
+            }
+            toast(d.message || (d.ok ? "Твой календарь сброшен" : "Не удалось сбросить календарь"));
+          }
+        };
+      }
 
       const btnPopitAdm = document.getElementById("btnPopitPreviewAdmin");
       const btnPopitPub = document.getElementById("btnPopitPreviewPublic");

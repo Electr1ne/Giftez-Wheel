@@ -870,6 +870,9 @@ function mountHeader(state, onRefresh) {
             <button type="button" class="btn-soft" id="topupPromoApplyBtn" style="white-space:nowrap;">Применить</button>
           </div>
           <div class="row-sub" id="topupPromoStatus" style="display:none;color:#7dd3fc;"></div>
+          <div class="note-box" id="topupPromoPreview" style="display:none;border:1px solid rgba(125,211,252,.35);">
+            С промокодом получите: <b id="topupPromoPreviewValue">0 ★</b>
+          </div>
 
           <div class="chips-row-3">
             <button type="button" class="btn-soft" data-star-chip="10">10 ★</button>
@@ -934,6 +937,28 @@ function mountHeader(state, onRefresh) {
         promoEl.textContent = "";
       }
     }
+    updateDepositPromoPreview();
+  }
+
+  function updateDepositPromoPreview() {
+    const preview = document.getElementById("topupPromoPreview");
+    const value = document.getElementById("topupPromoPreviewValue");
+    const amountInput = document.getElementById("topupStarsInput");
+    if (!preview || !value || !amountInput) return;
+
+    const amount = Math.max(0, Math.floor(Number(amountInput.value || 0)));
+    const promo = state.pending_deposit_promo;
+    if (!promo || Number(promo.bonus_pct) <= 0) {
+      preview.style.display = "none";
+      return;
+    }
+
+    let bonus = Math.floor(amount * Number(promo.bonus_pct) / 100);
+    const cap = Number(promo.max_bonus_stars || 0);
+    if (cap > 0) bonus = Math.min(bonus, cap);
+    const total = amount + bonus;
+    preview.style.display = "block";
+    value.textContent = `${total} ★ (пополнение ${amount} ★ + бонус ${bonus} ★)`;
   }
 
   function updateWithdrawPreview() {
@@ -993,6 +1018,7 @@ function mountHeader(state, onRefresh) {
   modal.querySelectorAll("[data-star-chip]").forEach((b) => {
     b.onclick = () => {
       document.getElementById("topupStarsInput").value = b.getAttribute("data-star-chip");
+      updateDepositPromoPreview();
     };
   });
 
@@ -1004,6 +1030,7 @@ function mountHeader(state, onRefresh) {
   });
 
   document.getElementById("wdAmountInput").oninput = updateWithdrawPreview;
+  document.getElementById("topupStarsInput").oninput = updateDepositPromoPreview;
 
   const topupPromoApplyBtn = document.getElementById("topupPromoApplyBtn");
   if (topupPromoApplyBtn) topupPromoApplyBtn.onclick = async () => {

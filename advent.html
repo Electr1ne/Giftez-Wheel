@@ -584,7 +584,7 @@
 
       function statusLine(d) {
         if (d.claimed) return { text: "Получено", cls: "pill-ice" };
-        if (d.state === "available") return { text: "Доступно сегодня", cls: "pill-ice" };
+        if (d.state === "available") return { text: d.admin_unlocked ? "Открыто администратором" : "Доступно сегодня", cls: "pill-ice" };
         if (d.state === "missed") return { text: "Пропущено", cls: "pill-ice" };
         return { text: `Откроется ${d.date_str}`, cls: "pill-ice" };
       }
@@ -601,11 +601,11 @@
         let actions = "";
         if (d.claimed) {
           actions = `<button type="button" class="btn-main" disabled>Награда получена ✓</button>`;
-        } else if (isToday && depositNeeded) {
+        } else if (d.state === "available" && isToday && depositNeeded) {
           actions = `
             <button type="button" class="btn-main gold-btn" id="advSheetDeposit">Пополнить от ${minDep} ★</button>
             <button type="button" class="btn-soft" id="advSheetRecheck">Я пополнил — проверить</button>`;
-        } else if (isToday) {
+        } else if (d.state === "available") {
           actions = `<button type="button" class="btn-main" id="advSheetClaim">Забрать подарок</button>`;
         } else if (d.state === "missed") {
           actions = `<button type="button" class="btn-main" disabled>Окно пропущено — забрать нельзя</button>`;
