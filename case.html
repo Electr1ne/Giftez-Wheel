@@ -67,11 +67,20 @@
   <script>
     (function () {
       const params = new URLSearchParams(window.location.search);
-      const cid = params.get("id") || "starter";
-      if (cid === "daily") {
-        document.getElementById("caseBackBtn").href = "index.html";
+      const rawId = String(params.get("id") || "").trim();
+      const fromParam = String(params.get("from") || "").trim();
+      const cid = rawId || "starter";
+      const backBtn = document.getElementById("caseBackBtn");
+      if (backBtn) {
+        if (fromParam === "advent" || cid === "advent") {
+          backBtn.href = "advent.html";
+        } else {
+          backBtn.href = cid === "daily" ? "index.html" : "cases.html";
+        }
       }
-      initDedicatedCasePage(cid);
+      if (typeof initDedicatedCasePage === "function") {
+        initDedicatedCasePage(cid);
+      }
     })();
   </script>
 </body>

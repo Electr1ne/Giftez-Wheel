@@ -1,8 +1,9 @@
 const GIFTEZ_CONFIG = {
   BOT_API_URL: "https://bot-1795292735-3673-electr1ne.bothost.tech",
   CHANNEL_USERNAME: "gift_e_z",
+  SECOND_CHANNEL_USERNAME: "giftezup_tg",
   ADMIN_IDS: [963968579],
-  CACHE_KEY: "giftezup_winter_cache_v10",
+  CACHE_KEY: "giftezup_winter_cache_v11",
   EASTER_2021_DEADLINE_TS: 1798750800,
   IMAGES: {
     daily: "./daily.png",
@@ -158,7 +159,7 @@ if (tg) {
 }
 
 function prefetchAppPages() {
-  const pages = ["index.html", "requests.html", "bonuses.html", "profile.html", "upgrader.html", "case-daily.html"];
+  const pages = ["index.html", "requests.html", "bonuses.html", "profile.html", "upgrader.html", "case-daily.html", "advent.html"];
   pages.forEach((href) => {
     if (document.querySelector(`link[rel="prefetch"][href="${href}"]`)) return;
     const link = document.createElement("link");
@@ -202,6 +203,49 @@ function navigateToPage(targetFile) {
   const currentFile = window.location.pathname.split("/").pop() || "index.html";
   if (currentFile === cleanTarget) return;
   window.location.href = cleanTarget;
+}
+
+function openChannelByUsername(usernameOrHandle) {
+  const handle = String(usernameOrHandle || GIFTEZ_CONFIG.CHANNEL_USERNAME || "gift_e_z")
+    .trim()
+    .replace(/^@+/, "")
+    .replace(/^https?:\/\/t\.me\//i, "")
+    .split("/")[0];
+  const url = `https://t.me/${handle}`;
+  if (tg && typeof tg.openTelegramLink === "function") {
+    tg.openTelegramLink(url);
+  } else {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+}
+
+function openRequiredChannels(channelsList = null) {
+  const rawList = Array.isArray(channelsList) && channelsList.length
+    ? channelsList
+    : [GIFTEZ_CONFIG.CHANNEL_USERNAME, GIFTEZ_CONFIG.SECOND_CHANNEL_USERNAME];
+  rawList.forEach((ch, idx) => {
+    setTimeout(() => openChannelByUsername(ch), idx * 240);
+  });
+}
+
+async function fetchAdventState() {
+  if (!tg?.initData) return { ok: false, message: "Открой в Telegram" };
+  const r = await fetch(apiUrl("/api/bonus/advent/state"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ initData: tg.initData })
+  });
+  return r.json();
+}
+
+async function claimAdventDay(day) {
+  if (!tg?.initData) return { ok: false, message: "Открой в Telegram" };
+  const r = await fetch(apiUrl("/api/bonus/advent/claim"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ initData: tg.initData, day: Number(day) })
+  });
+  return r.json();
 }
 
 /* =========================================================
@@ -814,6 +858,7 @@ function mountHeader(state, onRefresh) {
             <span style="color:#fde047;">★</span>
           </div>
           <div class="row-sub" id="wWagerNote" style="margin-top:4px;">Доступно к выводу: 0 ★</div>
+          <div class="row-sub" id="wPromoNote" style="margin-top:4px;color:#7dd3fc;display:none;"></div>
         </div>
 
         <div id="wDepositPane" style="display:flex;flex-direction:column;gap:10px;">
@@ -870,6 +915,19 @@ function mountHeader(state, onRefresh) {
     document.getElementById("wWagerNote").textContent = wag > 0
       ? `Доступно к выводу: ${avail} ★ (нужно отыграть ещё ${wag} ★)`
       : `Доступно к выводу: ${avail} ★`;
+
+    const promoEl = document.getElementById("wPromoNote");
+    const promo = state.pending_deposit_promo;
+    if (promoEl) {
+      if (promo && Number(promo.bonus_pct) > 0) {
+        const capTxt = Number(promo.max_bonus_stars) > 0 ? `, макс. +${promo.max_bonus_stars} ★` : "";
+        promoEl.style.display = "block";
+        promoEl.textContent = `Активен промокод ${promo.code}: +${promo.bonus_pct}% к пополнению${capTxt}`;
+      } else {
+        promoEl.style.display = "none";
+        promoEl.textContent = "";
+      }
+    }
   }
 
   function updateWithdrawPreview() {
@@ -1076,6 +1134,7 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
   const state = cached || {
     ok: true,
     is_subscribed: false,
+    required_channels: [`@${GIFTEZ_CONFIG.CHANNEL_USERNAME}`, `@${GIFTEZ_CONFIG.SECOND_CHANNEL_USERNAME}`],
     is_admin: checkIsAdmin(),
     system_modes: { maintenance: false, update: false },
     preview_unlocked: false,
@@ -1084,6 +1143,8 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
     stars_balance: 0,
     wager_left: 0,
     withdrawable_stars: 0,
+    freebets: [],
+    pending_deposit_promo: null,
     total_spins: 0,
     next_spin_at: 0,
     my_requests: [],

@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GiftezUp — Адвент-календарь</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .adv-hero {
+      position: relative;
+      padding: 15px;
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.26), transparent 55%),
+        radial-gradient(circle at 8% 100%, rgba(129, 140, 248, 0.2), transparent 55%),
+        linear-gradient(145deg, #101b30 0%, #09101f 100%);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow: hidden;
+    }
+    .adv-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .adv-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ice-bright);
+      text-decoration: none;
+    }
+    .adv-hero-title {
+      font-size: 21px;
+      font-weight: 900;
+      line-height: 1.15;
+      color: var(--text);
+    }
+    .adv-hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .adv-stat {
+      padding: 9px 6px;
+      border-radius: 13px;
+      background: rgba(15, 22, 38, 0.72);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .adv-stat b {
+      display: block;
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .adv-stat span {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .adv-today-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.1));
+      border: 1px solid var(--ice-border);
+    }
+    .adv-today-card.is-hot {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: linear-gradient(145deg, rgba(251, 191, 36, 0.12), rgba(56, 189, 248, 0.08));
+    }
+    .adv-reward-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .adv-reward-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 13px;
+      background: rgba(15, 22, 38, 0.78);
+      border: 1px solid var(--border);
+    }
+    .adv-reward-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      background: var(--ice-soft);
+      border: 1px solid var(--ice-border);
+      flex-shrink: 0;
+    }
+    .adv-reward-ico.gold {
+      background: var(--gold-soft);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: var(--gold);
+      font-weight: 900;
+    }
+    .adv-reward-ico.violet {
+      background: rgba(129, 140, 248, 0.16);
+      border-color: rgba(129, 140, 248, 0.45);
+    }
+    .adv-tag {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(148, 197, 255, 0.1);
+      color: var(--ice-bright);
+      border: 1px solid var(--border);
+    }
+    .adv-tag.wd {
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.4);
+    }
+
+    .adv-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+    }
+    .adv-day {
+      position: relative;
+      aspect-ratio: 1 / 1.08;
+      border-radius: 14px;
+      padding: 5px 2px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+      overflow: hidden;
+    }
+    .adv-day:active {
+      transform: scale(0.94);
+    }
+    .adv-day-date {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .adv-day-num {
+      font-size: 19px;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .adv-day-ico {
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1;
+      min-height: 11px;
+      color: var(--ice-bright);
+      white-space: nowrap;
+    }
+    .adv-day.is-available {
+      border-color: #38bdf8;
+      background: linear-gradient(160deg, rgba(56, 189, 248, 0.3), rgba(99, 102, 241, 0.2));
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.42);
+      animation: advPulse 2s ease-in-out infinite;
+    }
+    .adv-day.is-claimed {
+      border-color: rgba(125, 211, 252, 0.55);
+      background: rgba(56, 189, 248, 0.09);
+    }
+    .adv-day.is-claimed .adv-day-num {
+      color: var(--ice-bright);
+    }
+    .adv-day.is-locked {
+      opacity: 0.62;
+    }
+    .adv-day.is-missed {
+      opacity: 0.42;
+    }
+    .adv-day.is-hot:not(.is-claimed) {
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+    .adv-day.is-hot .adv-day-ico {
+      color: var(--gold);
+    }
+    .adv-day-mark {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--ice-bright);
+    }
+    @keyframes advPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(56, 189, 248, 0.32); }
+      50% { box-shadow: 0 0 20px rgba(56, 189, 248, 0.6); }
+    }
+
+    .adv-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .adv-sheet {
+      width: 100%;
+      max-width: 410px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #0c1324;
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.78);
+      animation: enterSoft 0.2s ease;
+    }
+    .adv-sheet-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .adv-sheet-actions .btn-main,
+    .adv-sheet-actions .btn-soft {
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .adv-win-ico {
+      font-size: 42px;
+      text-align: center;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="headerMount"></div>
+
+    <div class="adv-hero fade-in">
+      <div class="adv-hero-top">
+        <a class="adv-back" href="index.html">‹ На главную</a>
+        <span class="pill-ice" id="advDatePill">7–31 ДЕК</span>
+      </div>
+      <div>
+        <div class="adv-hero-title">🎄 Адвент-календарь</div>
+        <div class="row-sub" style="margin-top:4px;">25 окон с подарками: звёзды, скретч-билеты и фрибеты. Каждое окно открывается только в свой день по МСК.</div>
+      </div>
+      <div class="adv-hero-stats">
+        <div class="adv-stat"><b id="advStatClaimed">0/25</b><span>получено</span></div>
+        <div class="adv-stat"><b id="advStatStars">0 ★</b><span>звёзд из календаря</span></div>
+        <div class="adv-stat"><b id="advStatTimer">—</b><span>до след. окна</span></div>
+      </div>
+      <div class="ice-progress-wrap">
+        <div class="ice-progress-bar"><div class="ice-progress-fill" id="advProgressFill" style="width:0%;"></div></div>
+      </div>
+    </div>
+
+    <div id="advTodayMount"></div>
+
+    <div class="section-card fade-in">
+      <div class="card-head">
+        <h2>Календарь</h2>
+        <button type="button" class="btn-mini-refresh" id="advRefreshBtn">Обновить</button>
+      </div>
+      <div id="advGridMount">
+        <div class="empty-box" style="padding:18px;">Загрузка календаря...</div>
+      </div>
+      <div class="adv-legend">
+        <span>★ звёзды</span>
+        <span>🎟 скретч</span>
+        <span>🎁 фрибет</span>
+        <span>🔥 нужен депозит</span>
+        <span>🎄 финал</span>
+      </div>
+    </div>
+
+    <div class="note-box fade-in" id="advRulesNote">
+      <b>Правила.</b> Подарок можно забрать только в свой день по МСК — пропущенные окна задним числом не открываются.
+      Нужна подписка на оба канала (@gift_e_z и @giftezup_tg). В «горячие» дни дополнительно требуется депозит за этот день.
+      Звёзды с пометкой «на ставки» идут в отыгрыш, с пометкой «к выводу» доступны для вывода сразу.
+    </div>
+  </div>
+
+  <div class="backdrop" id="advBackdrop">
+    <div class="adv-sheet" id="advSheet" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script>
+    (function () {
+      const SELECTED_FREEBET_KEY = "giftez_selected_freebet_id";
+      const MSK_OFFSET_MS = 3 * 3600 * 1000;
+      const DAY_MS = 86400 * 1000;
+
+      let appState = {};
+      let adv = { days: [], today_msk: "", loaded: false };
+      let claiming = false;
+      let loading = false;
+      let lastErrorText = "";
+      let openedDay = null;
+
+      function ruPlural(n, one, few, many) {
+        const a = Math.abs(Number(n)) % 100;
+        const b = a % 10;
+        if (a > 10 && a < 20) return many;
+        if (b > 1 && b < 5) return few;
+        if (b === 1) return one;
+        return many;
+      }
+
+      function dayIcons(d) {
+        const parts = [];
+        if (Number(d.stars || 0) > 0) parts.push("★");
+        if (Number(d.scratches || 0) > 0) parts.push("🎟");
+        if (d.freebet) parts.push("🎁");
+        return parts.join("");
+      }
+
+      function rewardRows(d) {
+        const rows = [];
+        const stars = Number(d.stars || 0);
+        if (stars > 0) {
+          const wd = Boolean(d.stars_withdrawable);
+          rows.push({
+            ico: "★",
+            cls: "gold",
+            title: `+${stars} ★`,
+            tag: wd ? "к выводу" : "на ставки",
+            wd
+          });
+        }
+        const sc = Number(d.scratches || 0);
+        if (sc > 0) {
+          const wd = Boolean(d.scratches_withdrawable);
+          rows.push({
+            ico: "🎟",
+            cls: "",
+            title: `${sc} ${ruPlural(sc, "скретч-билет", "скретч-билета", "скретч-билетов")}`,
+            tag: wd ? "выигрыш к выводу" : "выигрыш на ставки",
+            wd
+          });
+        }
+        if (d.freebet) {
+          const fb = d.freebet;
+          const wd = Boolean(fb.withdrawable);
+          rows.push({
+            ico: "🎁",
+            cls: "violet",
+            title: `${Number(d.day) === 25 ? "Мега-фрибет" : "Фрибет"} ${Number(fb.nominal || 0)} ★`,
+            sub: `${Number(fb.payout_pct || 0)}% выигрыша (макс. ${Number(fb.max_payout || 0)} ★)`,
+            tag: wd ? "выплата к выводу" : "выплата на ставки",
+            wd
+          });
+        }
+        return rows;
+      }
+
+      function rewardRowsHtml(d) {
+        const rows = rewardRows(d);
+        if (!rows.length) {
+          return `<div class="empty-box" style="padding:12px;">Награда уточняется</div>`;
+        }
+        return `<div class="adv-reward-list">${rows
+          .map(
+            (r) => `
+          <div class="adv-reward-row">
+            <div class="adv-reward-ico ${r.cls}">${r.ico}</div>
+            <div style="min-width:0;">
+              <div class="row-title">${escapeHtml(r.title)}</div>
+              ${r.sub ? `<div class="row-sub">${escapeHtml(r.sub)}</div>` : ""}
+              <span class="adv-tag ${r.wd ? "wd" : ""}">${escapeHtml(r.tag)}</span>
+            </div>
+          </div>`
+          )
+          .join("")}</div>`;
+      }
+
+      function dayEmoji(d) {
+        if (Number(d.day) === 25) return "🎄";
+        return Number(d.min_deposit || 0) > 0 ? "🔥" : "";
+      }
+
+      function getToday() {
+        return (adv.days || []).find((d) => d.is_today) || null;
+      }
+
+      function getDay(n) {
+        return (adv.days || []).find((d) => Number(d.day) === Number(n)) || null;
+      }
+
+      /* ---------- Синхронизация с appState и кэшем других экранов ---------- */
+      function applyServerPayload(d) {
+        if (!d || typeof d !== "object") return;
+        if (Array.isArray(d.days)) {
+          adv.days = d.days;
+          adv.today_msk = d.today_msk || adv.today_msk;
+          adv.loaded = true;
+        }
+        if (typeof d.stars_balance === "number") appState.stars_balance = d.stars_balance;
+        if (typeof d.wager_left === "number") appState.wager_left = d.wager_left;
+        if (typeof d.withdrawable_stars === "number") appState.withdrawable_stars = d.withdrawable_stars;
+        if (Array.isArray(d.freebets)) appState.freebets = d.freebets;
+        if (Array.isArray(d.required_channels) && d.required_channels.length) {
+          appState.required_channels = d.required_channels;
+        }
+        try { saveCache(appState); } catch (_) {}
+        try { updateStarsDisplay(appState.stars_balance); } catch (_) {}
+      }
+
+      /* ---------- Верхний блок ---------- */
+      function msUntilNextMskMidnight() {
+        const mskNow = Date.now() + MSK_OFFSET_MS;
+        const nextMidnightMsk = (Math.floor(mskNow / DAY_MS) + 1) * DAY_MS;
+        return nextMidnightMsk - mskNow;
+      }
+
+      function fmtHms(ms) {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        const h = String(Math.floor(total / 3600)).padStart(2, "0");
+        const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+        const s = String(total % 60).padStart(2, "0");
+        return `${h}:${m}:${s}`;
+      }
+
+      function renderHeroStats() {
+        const days = adv.days || [];
+        const claimed = days.filter((d) => d.claimed);
+        const starsSum = claimed.reduce((acc, d) => acc + Number(d.stars || 0), 0);
+        const total = days.length || 25;
+        const pct = Math.round((claimed.length / Math.max(1, total)) * 100);
+        document.getElementById("advStatClaimed").textContent = `${claimed.length}/${total}`;
+        document.getElementById("advStatStars").textContent = `${starsSum} ★`;
+        document.getElementById("advProgressFill").style.width = `${pct}%`;
+        if (adv.today_msk) {
+          const parts = String(adv.today_msk).split("-");
+          if (parts.length === 3) {
+            document.getElementById("advDatePill").textContent = `СЕГОДНЯ ${parts[2]}.${parts[1]} · МСК`;
+          }
+        }
+      }
+
+      let lastTickDay = "";
+      function tickTimer() {
+        const el = document.getElementById("advStatTimer");
+        if (!el) return;
+        const left = msUntilNextMskMidnight();
+        el.textContent = fmtHms(left);
+        const mskDay = new Date(Date.now() + MSK_OFFSET_MS).toISOString().slice(0, 10);
+        if (lastTickDay && lastTickDay !== mskDay) {
+          loadState(true);
+        }
+        lastTickDay = mskDay;
+      }
+
+      /* ---------- Карточка «Сегодня» ---------- */
+      function renderToday() {
+        const host = document.getElementById("advTodayMount");
+        if (!adv.loaded) {
+          host.innerHTML = "";
+          return;
+        }
+        const t = getToday();
+        if (!t) {
+          const days = adv.days || [];
+          const first = days[0];
+          const last = days[days.length - 1];
+          const today = String(adv.today_msk || "");
+          let text = "Сегодня нет окна календаря.";
+          if (first && today < String(first.iso_date)) {
+            text = `Календарь откроется ${escapeHtml(first.date_str)} в 00:00 МСК.`;
+          } else if (last && today > String(last.iso_date)) {
+            text = "Календарь завершён. Спасибо, что были с нами всю зиму!";
+          }
+          host.innerHTML = `<div class="note-box fade-in">${text}</div>`;
+          return;
+        }
+
+        const depositNeeded = Number(t.min_deposit || 0) > 0 && !t.deposit_met && !t.claimed;
+        let actionHtml = "";
+        if (t.claimed) {
+          actionHtml = `<button type="button" class="btn-main" disabled>Получено сегодня ✓</button>`;
+        } else if (depositNeeded) {
+          actionHtml = `
+            <div class="note-box" style="padding:8px 10px;font-size:12px;">Нужен депозит от <b>${Number(t.min_deposit)} ★</b> за сегодняшний день (МСК).</div>
+            <button type="button" class="btn-main gold-btn" id="advTodayDepositBtn">Пополнить от ${Number(t.min_deposit)} ★</button>
+            <button type="button" class="btn-soft" id="advTodayRecheckBtn">Я пополнил — проверить</button>`;
+        } else {
+          actionHtml = `<button type="button" class="btn-main" id="advTodayClaimBtn">Забрать подарок</button>`;
+        }
+
+        host.innerHTML = `
+          <div class="adv-today-card ${t.hot ? "is-hot" : ""} fade-in">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="min-width:0;">
+                <div class="row-sub">Сегодня · ${escapeHtml(t.date_str)} · день ${Number(t.day)}</div>
+                <div class="row-title" style="font-size:17px;">${dayEmoji(t) ? dayEmoji(t) + " " : ""}${escapeHtml(t.title)}</div>
+              </div>
+              <span class="${t.hot ? "pill-gold-sm" : "pill-ice"}">${t.claimed ? "ПОЛУЧЕНО" : "ДОСТУПНО"}</span>
+            </div>
+            ${rewardRowsHtml(t)}
+            ${actionHtml}
+          </div>`;
+
+        const claimBtn = document.getElementById("advTodayClaimBtn");
+        if (claimBtn) claimBtn.onclick = () => doClaim(t.day);
+        const depBtn = document.getElementById("advTodayDepositBtn");
+        if (depBtn) depBtn.onclick = openWallet;
+        const recheck = document.getElementById("advTodayRecheckBtn");
+        if (recheck) recheck.onclick = () => loadState(false, true);
+      }
+
+      /* ---------- Сетка 25 дней ---------- */
+      function renderGrid() {
+        const host = document.getElementById("advGridMount");
+        if (!adv.loaded) {
+          host.innerHTML = lastErrorText
+            ? `<div class="empty-box" style="padding:18px;">${escapeHtml(lastErrorText)}</div>`
+            : `<div class="empty-box" style="padding:18px;">Загрузка календаря...</div>`;
+          return;
+        }
+        host.innerHTML = `<div class="adv-grid">${adv.days
+          .map((d) => {
+            const state = String(d.state || "locked");
+            const mark = d.claimed ? "✓" : dayEmoji(d);
+            return `
+            <button type="button" class="adv-day is-${escapeHtml(state)} ${d.hot ? "is-hot" : ""}" data-day="${Number(d.day)}">
+              ${mark ? `<span class="adv-day-mark">${mark}</span>` : ""}
+              <span class="adv-day-date">${escapeHtml(d.date_str)}</span>
+              <span class="adv-day-num">${Number(d.day)}</span>
+              <span class="adv-day-ico">${dayIcons(d)}</span>
+            </button>`;
+          })
+          .join("")}</div>`;
+        host.querySelectorAll("[data-day]").forEach((btn) => {
+          btn.onclick = () => openDaySheet(Number(btn.getAttribute("data-day")));
+        });
+      }
+
+      function renderAll() {
+        renderHeroStats();
+        renderToday();
+        renderGrid();
+      }
+
+      /* ---------- Модалка дня ---------- */
+      function closeSheet() {
+        document.getElementById("advBackdrop").classList.remove("open");
+        openedDay = null;
+      }
+
+      function openWallet() {
+        closeSheet();
+        const btn = document.getElementById("btnOpenWallet");
+        if (btn) btn.click();
+      }
+
+      function statusLine(d) {
+        if (d.claimed) return { text: "Получено", cls: "pill-ice" };
+        if (d.state === "available") return { text: "Доступно сегодня", cls: "pill-ice" };
+        if (d.state === "missed") return { text: "Пропущено", cls: "pill-ice" };
+        return { text: `Откроется ${d.date_str}`, cls: "pill-ice" };
+      }
+
+      function openDaySheet(n) {
+        const d = getDay(n);
+        if (!d) return;
+        openedDay = n;
+        const st = statusLine(d);
+        const minDep = Number(d.min_deposit || 0);
+        const isToday = Boolean(d.is_today);
+        const depositNeeded = minDep > 0 && isToday && !d.claimed && !d.deposit_met;
+
+        let actions = "";
+        if (d.claimed) {
+          actions = `<button type="button" class="btn-main" disabled>Награда получена ✓</button>`;
+        } else if (isToday && depositNeeded) {
+          actions = `
+            <button type="button" class="btn-main gold-btn" id="advSheetDeposit">Пополнить от ${minDep} ★</button>
+            <button type="button" class="btn-soft" id="advSheetRecheck">Я пополнил — проверить</button>`;
+        } else if (isToday) {
+          actions = `<button type="button" class="btn-main" id="advSheetClaim">Забрать подарок</button>`;
+        } else if (d.state === "missed") {
+          actions = `<button type="button" class="btn-main" disabled>Окно пропущено — забрать нельзя</button>`;
+        } else {
+          actions = `<button type="button" class="btn-main" disabled>Откроется ${escapeHtml(d.date_str)} в 00:00 МСК</button>`;
+        }
+
+        const sheet = document.getElementById("advSheet");
+        sheet.innerHTML = `
+          <div class="card-head">
+            <div style="min-width:0;">
+              <div class="row-sub">День ${Number(d.day)} · ${escapeHtml(d.date_str)}</div>
+              <h2 style="font-size:19px;font-weight:900;">${dayEmoji(d) ? dayEmoji(d) + " " : ""}${escapeHtml(d.title)}</h2>
+            </div>
+            <button type="button" class="btn-mini-refresh" id="advSheetClose">✕</button>
+          </div>
+          <div><span class="${st.cls}">${escapeHtml(st.text)}</span></div>
+          ${rewardRowsHtml(d)}
+          ${minDep > 0 ? `<div class="note-box" style="padding:8px 10px;font-size:12px;">Условие: депозит от <b>${minDep} ★</b> в этот день (МСК)${isToday && d.deposit_met ? " — <b>выполнено ✓</b>" : ""}.</div>` : ""}
+          <div class="adv-sheet-actions">${actions}</div>`;
+
+        document.getElementById("advSheetClose").onclick = closeSheet;
+        const claimBtn = document.getElementById("advSheetClaim");
+        if (claimBtn) claimBtn.onclick = () => doClaim(d.day);
+        const depBtn = document.getElementById("advSheetDeposit");
+        if (depBtn) depBtn.onclick = openWallet;
+        const recheck = document.getElementById("advSheetRecheck");
+        if (recheck) {
+          recheck.onclick = async () => {
+            await loadState(false, true);
+            if (openedDay === n) openDaySheet(n);
+          };
+        }
+        document.getElementById("advBackdrop").classList.add("open");
+      }
+
+      /* ---------- Результат получения ---------- */
+      function showClaimResult(resp) {
+        const d = getDay(resp.day) || {};
+        const gf = resp.granted_freebet || null;
+        const hasScratch = Number(d.scratches || 0) > 0;
+        const sheet = document.getElementById("advSheet");
+        sheet.innerHTML = `
+          <div class="adv-win-ico">🎁</div>
+          <div style="text-align:center;">
+            <div class="row-sub">День ${Number(resp.day)} · ${escapeHtml(d.date_str || "")}</div>
+            <h2 style="font-size:20px;font-weight:900;margin-top:2px;">${escapeHtml(d.title || "Подарок получен")}</h2>
+            <div class="row-sub" style="margin-top:4px;">${escapeHtml(resp.message || "Подарок получен!")}</div>
+          </div>
+          ${rewardRowsHtml(d)}
+          <div class="note-box" style="padding:8px 10px;font-size:12px;">
+            Баланс: <b>${Number(appState.stars_balance || 0)} ★</b> · к выводу: <b>${Number(appState.withdrawable_stars || 0)} ★</b>
+          </div>
+          <div class="adv-sheet-actions">
+            ${hasScratch ? `<a class="btn-main" href="bonuses.html">Стереть билет</a>` : ""}
+            ${gf ? `<a class="btn-main" href="avalanche.html" id="advGoFreebet">Играть фрибетом в «Лавине»</a>` : ""}
+            <button type="button" class="btn-soft" id="advResultClose">Отлично</button>
+          </div>`;
+        const go = document.getElementById("advGoFreebet");
+        if (go && gf && gf.id) {
+          go.onclick = () => {
+            try { localStorage.setItem(SELECTED_FREEBET_KEY, String(gf.id)); } catch (_) {}
+          };
+        }
+        document.getElementById("advResultClose").onclick = closeSheet;
+        document.getElementById("advBackdrop").classList.add("open");
+        try { playWin(); } catch (_) {}
+      }
+
+      function showSubscribeSheet(resp) {
+        const channels = Array.isArray(resp.required_channels) && resp.required_channels.length
+          ? resp.required_channels
+          : null;
+        const sheet = document.getElementById("advSheet");
+        sheet.innerHTML = `
+          <div class="card-head">
+            <h2 style="font-size:19px;font-weight:900;">Нужна подписка</h2>
+            <button type="button" class="btn-mini-refresh" id="advSubClose">✕</button>
+          </div>
+          <div class="note-box">${escapeHtml(resp.message || "Подпишись на оба канала, чтобы забрать подарок")}</div>
+          <div class="adv-sheet-actions">
+            <button type="button" class="btn-main" id="advSubOpen">Открыть каналы</button>
+            <button type="button" class="btn-soft" id="advSubDone">Я подписался</button>
+          </div>`;
+        document.getElementById("advSubClose").onclick = closeSheet;
+        document.getElementById("advSubOpen").onclick = () => openRequiredChannels(channels);
+        document.getElementById("advSubDone").onclick = () => {
+          closeSheet();
+          const t = getToday();
+          if (t && !t.claimed) doClaim(t.day);
+        };
+        document.getElementById("advBackdrop").classList.add("open");
+      }
+
+      /* ---------- Запросы ---------- */
+      async function doClaim(day) {
+        if (claiming) return;
+        claiming = true;
+        const btns = document.querySelectorAll("#advTodayClaimBtn, #advSheetClaim");
+        btns.forEach((b) => { b.disabled = true; b.textContent = "Открываем..."; });
+        try {
+          const resp = await claimAdventDay(day);
+          if (resp && resp.ok) {
+            applyServerPayload(resp);
+            renderAll();
+            showClaimResult(resp);
+          } else if (resp && resp.error === "not_subscribed") {
+            showSubscribeSheet(resp);
+          } else {
+            toast((resp && resp.message) || "Не удалось забрать подарок");
+            await loadState(true);
+          }
+        } catch (_) {
+          toast("Нет связи с сервером. Попробуй ещё раз");
+        } finally {
+          claiming = false;
+          renderAll();
+        }
+      }
+
+      async function loadState(silent = false, announce = false) {
+        if (loading) return;
+        loading = true;
+        const refreshBtn = document.getElementById("advRefreshBtn");
+        if (refreshBtn) refreshBtn.disabled = true;
+        try {
+          const resp = await fetchAdventState();
+          if (resp && resp.ok) {
+            lastErrorText = "";
+            applyServerPayload(resp);
+            if (announce) toast("Данные обновлены");
+          } else {
+            lastErrorText = (resp && resp.message) || "Не удалось загрузить календарь";
+            if (!silent && !adv.loaded) toast(lastErrorText);
+          }
+        } catch (_) {
+          lastErrorText = "Нет связи с сервером. Нажми «Обновить»";
+          if (!silent && !adv.loaded) toast(lastErrorText);
+        } finally {
+          loading = false;
+          if (refreshBtn) refreshBtn.disabled = false;
+          renderAll();
+        }
+      }
+
+      /* ---------- Старт ---------- */
+      const session = initGiftezPage("home", {
+        onStateReady(fresh) {
+          appState = fresh;
+          updateStarsDisplay(appState.stars_balance);
+        }
+      });
+      if (!session) return;
+      appState = session.state || {};
+
+      document.getElementById("advBackdrop").onclick = (e) => {
+        if (e.target.id === "advBackdrop") closeSheet();
+      };
+      document.getElementById("advRefreshBtn").onclick = () => loadState(false, true);
+
+      renderAll();
+      loadState();
+      tickTimer();
+      setInterval(tickTimer, 1000);
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") loadState(true);
+      });
+    })();
+  </script>
+</body>
+</html>

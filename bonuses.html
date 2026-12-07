@@ -187,6 +187,50 @@
       grid-template-columns: 1.45fr 1fr;
       gap: 8px;
     }
+    .bonus-freebet-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .bonus-freebet-item.is-active {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .bonus-freebet-item.is-selected {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+    }
+    .bonus-freebet-item.is-used {
+      opacity: 0.6;
+    }
+    .bonus-freebet-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .bonus-badges-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .bonus-badge-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
   </style>
 </head>
 <body>
@@ -222,6 +266,30 @@
         <div id="cardBonusStockNote" class="note-box" style="display:none;padding:8px 10px;font-size:12px;"></div>
 
         <button type="button" class="btn-main" id="openScratchModalBtn">Стереть билет</button>
+      </div>
+    </div>
+
+    <!-- Бессрочные фрибеты -->
+    <div class="section-card fade-in">
+      <div class="card-head">
+        <h2>Бессрочные фрибеты</h2>
+        <span class="pill-ice" id="freebetsCountPill">0 акт.</span>
+      </div>
+      <div class="row-sub">Фрибеты не сгорают по времени — выбери нужный и перейди в игру.</div>
+      <div id="freebetsListBox" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="empty-box" style="padding:14px;">У тебя пока нет фрибетов</div>
+      </div>
+    </div>
+
+    <!-- Мои бейджи -->
+    <div class="section-card fade-in">
+      <div class="card-head">
+        <h2>Мои бейджи</h2>
+        <span class="pill-ice" id="badgesCountPill">0 шт.</span>
+      </div>
+      <div class="row-sub">Отображаются в рейтингах, профиле и в «Лавине».</div>
+      <div class="bonus-badges-grid" id="userBadgesBox">
+        <div class="empty-box" style="padding:12px;width:100%;">Пока нет открытых бейджей</div>
       </div>
     </div>
 
@@ -265,12 +333,151 @@
   <script src="assets/app.js"></script>
   <script>
     (function () {
+      const SELECTED_FREEBET_KEY = "giftez_selected_freebet_id";
       let appState = null;
       let ticket = null;
       let isBusy = false;
       const cellRevealInFlight = {};
       const cellScratchedDone = {};
       const activeHoldTimers = {};
+
+      function getSavedFreebetId() {
+        try {
+          return String(localStorage.getItem(SELECTED_FREEBET_KEY) || "");
+        } catch (_) {
+          return "";
+        }
+      }
+
+      function setSavedFreebetId(id) {
+        try {
+          if (id) localStorage.setItem(SELECTED_FREEBET_KEY, String(id));
+          else localStorage.removeItem(SELECTED_FREEBET_KEY);
+        } catch (_) {}
+      }
+
+      function syncStateFromPayload(d) {
+        if (!appState || !d) return;
+        let changed = false;
+        if (typeof d.stars_balance === "number") {
+          appState.stars_balance = d.stars_balance;
+          updateStarsDisplay(appState.stars_balance);
+          changed = true;
+        }
+        if (typeof d.wager_left === "number") {
+          appState.wager_left = d.wager_left;
+          changed = true;
+        }
+        if (typeof d.withdrawable_stars === "number") {
+          appState.withdrawable_stars = d.withdrawable_stars;
+          changed = true;
+        }
+        if (Array.isArray(d.freebets)) {
+          appState.freebets = d.freebets;
+          changed = true;
+        }
+        if (Array.isArray(d.badges)) {
+          appState.badges = d.badges;
+          changed = true;
+        }
+        if (changed) {
+          saveCache(appState);
+          renderFreebetsSection();
+          renderUserBadgesSection();
+        }
+      }
+
+      function renderFreebetsSection() {
+        const box = document.getElementById("freebetsListBox");
+        const pill = document.getElementById("freebetsCountPill");
+        const list = Array.isArray(appState?.freebets) ? appState.freebets : [];
+        const activeList = list.filter((x) => x && x.id && !x.used);
+        if (pill) pill.textContent = `${activeList.length} акт.`;
+
+        const savedId = getSavedFreebetId();
+        if (savedId && !activeList.some((x) => String(x.id) === savedId)) {
+          setSavedFreebetId("");
+        }
+        const activeSelectedId = getSavedFreebetId();
+
+        if (!list.length) {
+          box.innerHTML = `<div class="empty-box" style="padding:14px;">У тебя пока нет фрибетов — их можно получить по промокодам и акциям</div>`;
+          return;
+        }
+
+        box.innerHTML = list
+          .map((fb) => {
+            const id = String(fb.id || "");
+            const amt = Math.max(1, Number(fb.amount_stars ?? fb.amount ?? 5));
+            const used = Boolean(fb.used);
+            const isSelected = !used && id && id === activeSelectedId;
+            const title = escapeHtml(fb.label || `Фрибет ${amt} ★`);
+            const statusText = used
+              ? "Использован"
+              : (isSelected ? "Выбран для игры · бессрочный" : "Бессрочный · готов к игре");
+
+            const rightHtml = used
+              ? `<span class="pill-ice">Использован</span>`
+              : `
+                <div class="bonus-freebet-actions">
+                  <button type="button" class="btn-mini-refresh" data-pick-fb="${escapeHtml(id)}">${isSelected ? "Выбран" : "Выбрать"}</button>
+                  <a class="btn-mini-refresh" href="avalanche.html" data-go-fb="${escapeHtml(id)}">В игру</a>
+                </div>
+              `;
+
+            return `
+              <div class="bonus-freebet-item ${used ? "is-used" : "is-active"} ${isSelected ? "is-selected" : ""}">
+                <div style="min-width:0;">
+                  <div class="row-title">${title}</div>
+                  <div class="row-sub">${statusText}</div>
+                </div>
+                ${rightHtml}
+              </div>
+            `;
+          })
+          .join("");
+
+        box.querySelectorAll("[data-pick-fb]").forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.getAttribute("data-pick-fb") || "";
+            if (getSavedFreebetId() === id) {
+              setSavedFreebetId("");
+              toast("Выбор фрибета снят");
+            } else {
+              setSavedFreebetId(id);
+              toast("Фрибет выбран для «Лавины»");
+            }
+            renderFreebetsSection();
+          };
+        });
+
+        box.querySelectorAll("[data-go-fb]").forEach((link) => {
+          link.onclick = () => {
+            const id = link.getAttribute("data-go-fb") || "";
+            if (id) setSavedFreebetId(id);
+          };
+        });
+      }
+
+      function renderUserBadgesSection() {
+        const box = document.getElementById("userBadgesBox");
+        const pill = document.getElementById("badgesCountPill");
+        const badges = Array.isArray(appState?.badges) ? appState.badges : [];
+        if (pill) pill.textContent = `${badges.length} шт.`;
+
+        if (!badges.length) {
+          box.innerHTML = `<div class="empty-box" style="padding:12px;width:100%;">Пока нет открытых бейджей</div>`;
+          return;
+        }
+
+        box.innerHTML = badges
+          .map((b) => {
+            const label = typeof b === "string" ? b : (b?.label || b?.title || b?.code || "Бейдж");
+            const icon = typeof b === "object" && b?.icon ? escapeHtml(b.icon) : "🏅";
+            return `<div class="bonus-badge-card"><span>${icon}</span><span>${escapeHtml(label)}</span></div>`;
+          })
+          .join("");
+      }
 
       function formatTimer(sec) {
         const t = Math.max(0, Math.floor(sec));
@@ -516,7 +723,6 @@
         ctx.font = "900 16px sans-serif";
         ctx.fillText("✦", w / 2, h / 2 - 8);
 
-        // Тестовая подсветка для админа: показывает номинал ячейки прямо на фольге
         if (ticket?.xray_enabled && typeof xrayVal === "number") {
           const label = xrayVal > 0 ? `${xrayVal} ★` : "ПУСТО";
           ctx.fillStyle = xrayVal > 0 ? "rgba(250, 204, 21, 0.24)" : "rgba(15, 23, 42, 0.55)";
@@ -623,7 +829,6 @@
           const curClientY = e.clientY;
           scratchAt(curClientX, curClientY, false);
 
-          // Ускоренное стирание при удержании пальца/мыши на ячейке
           if (activeHoldTimers[cellIdx]) clearInterval(activeHoldTimers[cellIdx]);
           let holdStep = 1;
           activeHoldTimers[cellIdx] = setInterval(() => {
@@ -732,13 +937,7 @@
           const d = await r.json();
           if (d.ok && d.ticket) {
             ticket = d.ticket;
-            if (appState && typeof d.stars_balance === "number") {
-              appState.stars_balance = d.stars_balance;
-              appState.wager_left = d.wager_left;
-              appState.withdrawable_stars = d.withdrawable_stars;
-              saveCache(appState);
-              updateStarsDisplay(appState.stars_balance);
-            }
+            syncStateFromPayload(d);
             renderAll();
           }
         } catch (_) {}
@@ -769,13 +968,7 @@
           if (d.ticket) {
             const prevStatus = ticket?.status;
             ticket = d.ticket;
-            if (appState && typeof d.stars_balance === "number") {
-              appState.stars_balance = d.stars_balance;
-              appState.wager_left = d.wager_left;
-              appState.withdrawable_stars = d.withdrawable_stars;
-              saveCache(appState);
-              updateStarsDisplay(appState.stars_balance);
-            }
+            syncStateFromPayload(d);
             renderAll();
 
             if (prevStatus !== "won" && ticket.status === "won") {
@@ -841,6 +1034,7 @@
           if (d.ok && d.ticket) {
             playTick();
             ticket = d.ticket;
+            syncStateFromPayload(d);
             renderAll();
             toast(d.message || "4-я попытка активирована!");
           } else {
@@ -865,6 +1059,7 @@
           isBusy = false;
           if (d.ok && d.ticket) {
             ticket = d.ticket;
+            syncStateFromPayload(d);
             renderAll();
           }
         } catch (_) {
@@ -888,6 +1083,7 @@
             Object.keys(cellScratchedDone).forEach((k) => delete cellScratchedDone[k]);
             Object.keys(cellRevealInFlight).forEach((k) => delete cellRevealInFlight[k]);
             ticket = d.ticket;
+            syncStateFromPayload(d);
             renderAll();
             toast(d.message || "Открыт новый билет!");
           } else {
@@ -917,10 +1113,14 @@
       const session = initGiftezPage("bonuses", {
         onStateReady(fresh) {
           appState = fresh;
+          renderFreebetsSection();
+          renderUserBadgesSection();
         }
       });
       if (!session) return;
-      appState = session.state;
+      appState = session.state || {};
+      renderFreebetsSection();
+      renderUserBadgesSection();
       loadScratchState();
 
       document.getElementById("openScratchModalBtn").onclick = async () => {
@@ -949,7 +1149,7 @@
         if (spanCard) spanCard.textContent = leftStr;
       }, 1000);
 
-      document.getElementById("promoActivateBtn").onclick = async () => {
+      async function handlePromoRedeem() {
         const inp = document.getElementById("promoInput");
         const code = inp.value.trim();
         if (!code) {
@@ -970,11 +1170,7 @@
           if (d.ok) {
             playWin();
             inp.value = "";
-            appState.stars_balance = d.stars_balance;
-            appState.wager_left = d.wager_left;
-            appState.withdrawable_stars = d.withdrawable_stars;
-            saveCache(appState);
-            updateStarsDisplay(appState.stars_balance);
+            syncStateFromPayload(d);
             toast(d.message || "Промокод активирован!");
           } else {
             toast(d.message || "Не удалось активировать");
@@ -982,7 +1178,15 @@
         } catch (_) {
           toast("Ошибка сети");
         }
-      };
+      }
+
+      document.getElementById("promoActivateBtn").onclick = handlePromoRedeem;
+      document.getElementById("promoInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handlePromoRedeem();
+        }
+      });
     })();
   </script>
 </body>

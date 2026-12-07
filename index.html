@@ -25,6 +25,22 @@
       transform: scale(1.16);
       filter: drop-shadow(0 6px 14px rgba(56, 189, 248, 0.35));
     }
+    .advent-banner-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(129, 140, 248, 0.14));
+      border: 1px solid rgba(125, 211, 252, 0.36);
+      text-decoration: none;
+      color: inherit;
+    }
+    .advent-banner-link.is-locked {
+      opacity: 0.72;
+    }
   </style>
 </head>
 <body>
@@ -53,7 +69,7 @@
       </div>
     </a>
 
-    <!-- Отсчёт до зимнего ивента (1 декабря 00:00 МСК) и Ледяная шкала -->
+    <!-- Отсчёт до зимнего ивента (1 декабря 00:00 МСК), Адвент 7–31 дек и Ледяная шкала -->
     <div id="eventBlockMount"></div>
 
     <!-- Раздел Игры (без списка кейсов на главной) -->
@@ -72,6 +88,15 @@
         const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
         const s = String(total % 60).padStart(2, "0");
         return d > 0 ? `${d}д ${h}:${m}:${s}` : `${h}:${m}:${s}`;
+      }
+
+      function isAdventAvailable(state) {
+        if (!state) return false;
+        const modes = state.system_modes || {};
+        if (modes.advent_enabled === false) return false;
+        if (typeof state.advent_unlocked === "boolean") return state.advent_unlocked;
+        if (typeof state.advent_available === "boolean") return state.advent_available;
+        return Boolean(state.event_unlocked);
       }
 
       function renderSubRow() {
@@ -112,10 +137,11 @@
         const startTs = Number(appState.event_start_ts || 1796072400);
         const isBeforeOfficialStart = now < startTs;
         const isUnlocked = Boolean(appState.event_unlocked);
+        const adventOpen = isAdventAvailable(appState);
         const modes = appState.system_modes || {};
         const snowflakesEnabled = modes.event_snowflakes_enabled !== false;
 
-        if (!isV2 && !isUnlocked) {
+        if (!isV2 && !isUnlocked && !adventOpen) {
           host.innerHTML = "";
           return;
         }
@@ -127,6 +153,11 @@
         const maxPts = stages.length ? stages[stages.length - 1].points : 1600;
         const pct = Math.min(100, Math.round((pts / Math.max(1, maxPts)) * 100));
         const canClaim = Boolean(nextStage && pts >= nextStage.points && isUnlocked && snowflakesEnabled);
+
+        const adventBadge = adventOpen ? "7–31 ДЕК · АКТИВЕН" : "7–31 ДЕК";
+        const adventSub = adventOpen
+          ? "Открывай окна календаря и забирай подарки, фрибеты и бейджи"
+          : "25-дневный зимний календарь подарков (7–31 декабря)";
 
         host.innerHTML = `
           <div class="event-banner-card fade-in">
@@ -159,8 +190,24 @@
             ` : ""}
 
             ${canClaim ? `<button type="button" class="btn-main" id="btnClaimEventStage" style="height:40px;min-height:40px;">Забрать награду этапа (+${nextStage.reward_stars} ★)</button>` : ""}
+
+            <a class="advent-banner-link ${adventOpen ? "" : "is-locked"}" href="${adventOpen ? "advent.html" : "#"}" id="adventCalendarLink">
+              <div style="min-width:0;">
+                <div class="row-title">🎄 Адвент-календарь · ${escapeHtml(adventBadge)}</div>
+                <div class="row-sub">${escapeHtml(adventSub)}</div>
+              </div>
+              <span class="pill-ice">${adventOpen ? "Открыть >" : "Скоро"}</span>
+            </a>
           </div>
         `;
+
+        const adventLink = document.getElementById("adventCalendarLink");
+        if (adventLink && !adventOpen) {
+          adventLink.onclick = (e) => {
+            e.preventDefault();
+            toast("Адвент-календарь открывается с 7 по 31 декабря");
+          };
+        }
 
         const claimBtn = document.getElementById("btnClaimEventStage");
         if (claimBtn) {

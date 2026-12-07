@@ -22,8 +22,36 @@
   <script src="assets/app.js"></script>
   <script>
     (function () {
+      const CASE_CAT_KEY = "giftez_cases_active_cat";
       let appState = null;
-      let activeCategory = "all";
+
+      function getSavedCategory() {
+        try {
+          return String(sessionStorage.getItem(CASE_CAT_KEY) || "all");
+        } catch (_) {
+          return "all";
+        }
+      }
+
+      function setSavedCategory(cat) {
+        try {
+          sessionStorage.setItem(CASE_CAT_KEY, String(cat || "all"));
+        } catch (_) {}
+      }
+
+      let activeCategory = getSavedCategory();
+
+      function hasFreeOpenForCase(state, caseObj) {
+        if (!state || !caseObj) return false;
+        const cid = String(caseObj.id || "");
+        const freeIds = Array.isArray(state.free_case_ids) ? state.free_case_ids.map(String) : [];
+        if (cid && freeIds.includes(cid)) return true;
+        const freeOpensMap = state.free_opens_by_case && typeof state.free_opens_by_case === "object"
+          ? state.free_opens_by_case
+          : null;
+        if (freeOpensMap && Number(freeOpensMap[cid] || 0) > 0) return true;
+        return false;
+      }
 
       function renderCasesCatalog() {
         const host = document.getElementById("casesCatalogMount");
@@ -76,6 +104,7 @@
           .map((c) => {
             const href = `case.html?id=${encodeURIComponent(c.id)}`;
             const isSoldOut = Boolean(c.is_sold_out);
+            const hasFreeOpen = !isSoldOut && hasFreeOpenForCase(appState, c);
             const hasLimit = c.availability === "limited" && typeof c.max_opens === "number";
             const rem = typeof c.remaining === "number" ? c.remaining : c.max_opens;
             const isHiddenBeforeDec1 = Boolean(c.is_winter_new && now < startTs);
@@ -91,11 +120,19 @@
                   ? `<div class="case-limit-line">Временный кейс</div>`
                   : `<div class="case-limit-line">${c.reroll_allowed === false ? "Без перекрута" : `Перекрут ${Number(c.reroll_price || 0)} ★`}</div>`);
 
-            const btnText = isSoldOut ? "РАСКУПЛЕН" : `${Number(c.price)} ★`;
+            const btnText = isSoldOut
+              ? "РАСКУПЛЕН"
+              : (hasFreeOpen ? "БЕСПЛАТНО" : `${Number(c.price)} ★`);
+
+            const tagText = isHiddenBeforeDec1
+              ? "СКРЫТ ДО 1 ДЕК"
+              : (hasFreeOpen ? "БОНУС" : (c.badge || "ЗИМА"));
 
             return `
-              <a class="case-card-link ${tierCls} ${isSoldOut ? "is-disabled-card" : ""}" href="${href}">
-                <span class="case-tag">${escapeHtml(isHiddenBeforeDec1 ? "СКРЫТ ДО 1 ДЕК" : (c.badge || "ЗИМА"))}</span>
+              <a class="case-card-link ${tierCls} ${isSoldOut ? "is-disabled-card" : ""}"
+                 href="${isSoldOut ? "javascript:void(0)" : href}"
+                 ${isSoldOut ? 'aria-disabled="true" data-sold-out="1"' : ""}>
+                <span class="case-tag">${escapeHtml(tagText)}</span>
                 <div class="case-art">
                   <img src="./${escapeHtml(c.icon || "starter.png")}" onerror="this.src=getFallbackSrc('${escapeHtml(c.id)}')" alt="${escapeHtml(c.name)}" />
                 </div>
@@ -115,7 +152,15 @@
         host.querySelectorAll("[data-cat]").forEach((btn) => {
           btn.onclick = () => {
             activeCategory = btn.getAttribute("data-cat") || "all";
+            setSavedCategory(activeCategory);
             renderCasesCatalog();
+          };
+        });
+
+        host.querySelectorAll('[data-sold-out="1"]').forEach((card) => {
+          card.onclick = (e) => {
+            e.preventDefault();
+            toast("Этот кейс уже раскуплен");
           };
         });
       }

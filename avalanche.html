@@ -280,6 +280,29 @@
       color: var(--ice-bright);
     }
 
+    .av-freebet-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .av-freebet-chip {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .av-freebet-chip.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
     .av-players-list {
       display: flex;
       flex-direction: column;
@@ -420,6 +443,11 @@
         </div>
       </div>
 
+      <div id="avFreebetsWrap" style="display:none;flex-direction:column;gap:6px;">
+        <div class="row-sub">Бессрочные фрибеты (можно использовать в любое время):</div>
+        <div class="av-freebet-strip" id="avFreebetsStrip"></div>
+      </div>
+
       <div>
         <div class="row-sub" style="margin-bottom:4px;">Ставка (★)</div>
         <input type="number" class="field-input" id="avBetInput" min="1" max="2000" value="10" />
@@ -470,6 +498,7 @@
       const session = initGiftezPage("home", {
         onStateReady(fresh) {
           appState = fresh;
+          renderFreebetsBar();
           renderPlayersList();
         }
       });
@@ -486,6 +515,8 @@
       const historyBar = document.getElementById("avHistoryBar");
       const playersListEl = document.getElementById("avPlayersList");
       const playersCountEl = document.getElementById("avPlayersCountBadge");
+      const freebetsWrap = document.getElementById("avFreebetsWrap");
+      const freebetsStrip = document.getElementById("avFreebetsStrip");
 
       const btnAction = document.getElementById("btnAvalancheAction");
       const betInput = document.getElementById("avBetInput");
@@ -493,6 +524,7 @@
       const autoBox = document.getElementById("autoCashConfigBox");
       const targetInput = document.getElementById("avTargetInput");
 
+      let selectedFreebetId = "";
       let autoCashEnabled = false;
       let currentBet = null;
       let queuedBet = null;
@@ -517,6 +549,51 @@
       const myUser = tg?.initDataUnsafe?.user;
       const myUserId = Number(myUser?.id || 0);
       const myName = myUser?.username ? `@${myUser.username}` : (myUser?.first_name || "Игрок");
+
+      function getActiveFreebets() {
+        if (!appState || !Array.isArray(appState.freebets)) return [];
+        return appState.freebets.filter((fb) => fb && fb.id && !fb.used);
+      }
+
+      function renderFreebetsBar() {
+        const list = getActiveFreebets();
+        if (!list.length) {
+          selectedFreebetId = "";
+          freebetsWrap.style.display = "none";
+          freebetsStrip.innerHTML = "";
+          return;
+        }
+        if (selectedFreebetId && !list.some((x) => x.id === selectedFreebetId)) {
+          selectedFreebetId = "";
+        }
+        freebetsWrap.style.display = "flex";
+        freebetsStrip.innerHTML = list
+          .map((fb) => {
+            const active = selectedFreebetId === fb.id;
+            const amt = Number(fb.amount_stars || fb.amount || 5);
+            const label = escapeHtml(fb.label || `Фрибет ${amt} ★ (бессрочно)`);
+            return `<button type="button" class="av-freebet-chip ${active ? "active" : ""}" data-fb-id="${escapeHtml(fb.id)}" data-fb-amt="${amt}">${label}</button>`;
+          })
+          .join("");
+
+        freebetsStrip.querySelectorAll("[data-fb-id]").forEach((chip) => {
+          chip.onclick = () => {
+            if (betInput.disabled) return;
+            const id = chip.getAttribute("data-fb-id");
+            const amt = Math.max(1, Number(chip.getAttribute("data-fb-amt") || 5));
+            if (selectedFreebetId === id) {
+              selectedFreebetId = "";
+              toast("Фрибет снят, ставка за звёзды");
+            } else {
+              selectedFreebetId = id;
+              betInput.value = String(amt);
+              toast(`Выбран фрибет ${amt} ★`);
+            }
+            renderFreebetsBar();
+            syncControlsAndButton();
+          };
+        });
+      }
 
       /* =========================================================
          1. БЫСТРЫЙ РАЗГОН ОТ 0.00x ДО 1.00x И ДАЛЕЕ (СОВПАДАЕТ С GAME_LOGIC.PY)
@@ -579,6 +656,7 @@
               userId: Number(p.user_id || 0),
               name: p.username ? `@${String(p.username).replace(/^@+/, "")}` : (p.name || "Игрок"),
               bet: Number(p.bet_stars || p.bet || 0),
+              isFreebet: Boolean(p.is_freebet),
               status: p.status || "playing",
               cashoutMult: Number(p.cashout_mult || 0),
               payout: Number(p.payout || 0),
@@ -847,6 +925,7 @@
             userId: myUserId,
             name: `${myName} (Вы)`,
             bet: currentBet.bet,
+            isFreebet: Boolean(currentBet.freebetId),
             status: currentBet.status,
             cashoutMult: currentBet.cashoutMult,
             payout: currentBet.payout,
@@ -863,6 +942,7 @@
               userId: p.userId,
               name: `${p.name} (Вы)`,
               bet: currentBet.bet,
+              isFreebet: Boolean(currentBet.freebetId || p.isFreebet),
               status: currentBet.status,
               cashoutMult: currentBet.cashoutMult,
               payout: currentBet.payout,
@@ -903,6 +983,7 @@
             const badgesHtml = typeof renderUserBadgesInline === "function"
               ? renderUserBadgesInline(p.badges)
               : "";
+            const fbTag = p.isFreebet ? " · фрибет" : "";
 
             return `
               <div class="av-player-row ${rowCls}">
@@ -913,7 +994,7 @@
                       <div class="av-player-name">${escapeHtml(p.name)}</div>
                       ${badgesHtml}
                     </div>
-                    <div class="av-player-bet">Ставка: ${p.bet} ★</div>
+                    <div class="av-player-bet">Ставка: ${p.bet} ★${fbTag}</div>
                   </div>
                 </div>
                 <div class="av-player-right">${rightHtml}</div>
@@ -935,6 +1016,7 @@
         btnAutoToggle.disabled = locked;
         document.querySelectorAll("[data-av-bet]").forEach((b) => { b.disabled = locked; });
         document.querySelectorAll("[data-av-mult]").forEach((b) => { b.disabled = locked; });
+        document.querySelectorAll("[data-fb-id]").forEach((b) => { b.disabled = locked; });
       }
 
       function setActionButton(text, cls, disabled) {
@@ -975,12 +1057,13 @@
           return;
         }
 
+        const suffix = selectedFreebetId ? " (фрибет)" : "";
         if (roundPhase === "running" || roundPhase === "crashed") {
-          setActionButton(`Поставить (${inputBet} ★)`, "btn-main", false);
+          setActionButton(`Поставить (${inputBet} ★)${suffix}`, "btn-main", false);
           return;
         }
 
-        setActionButton(`Поставить ${inputBet} ★`, "btn-main", false);
+        setActionButton(`Поставить ${inputBet} ★${suffix}`, "btn-main", false);
       }
 
       btnAutoToggle.onclick = () => {
@@ -994,6 +1077,8 @@
       document.querySelectorAll("[data-av-bet]").forEach((btn) => {
         btn.onclick = () => {
           if (btn.disabled) return;
+          selectedFreebetId = "";
+          renderFreebetsBar();
           betInput.value = btn.getAttribute("data-av-bet");
           syncControlsAndButton();
         };
@@ -1008,13 +1093,13 @@
 
       betInput.oninput = syncControlsAndButton;
 
-      async function placeBetForRound(targetRoundId, betAmount, autoOn, autoMultVal) {
+      async function placeBetForRound(targetRoundId, betAmount, autoOn, autoMultVal, fbId = "") {
         if (!tg?.initData) {
           toast("Открой игру в Telegram");
           return false;
         }
         const avail = Number(appState?.stars_balance || 0);
-        if (avail < betAmount) {
+        if (!fbId && avail < betAmount) {
           toast("Недостаточно звёзд на балансе");
           return false;
         }
@@ -1031,7 +1116,8 @@
               bet_stars: betAmount,
               round_id: targetRoundId,
               auto_enabled: autoOn,
-              auto_mult: autoMultVal
+              auto_mult: autoMultVal,
+              freebet_id: fbId || ""
             })
           });
           const d = await r.json();
@@ -1043,16 +1129,21 @@
             return false;
           }
 
-          appState.stars_balance = d.stars_balance;
-          appState.wager_left = d.wager_left;
-          appState.withdrawable_stars = d.withdrawable_stars;
+          if (typeof d.stars_balance === "number") appState.stars_balance = d.stars_balance;
+          if (typeof d.wager_left === "number") appState.wager_left = d.wager_left;
+          if (typeof d.withdrawable_stars === "number") appState.withdrawable_stars = d.withdrawable_stars;
+          if (Array.isArray(d.freebets)) appState.freebets = d.freebets;
+          if (fbId && selectedFreebetId === fbId) selectedFreebetId = "";
+
           updateStarsDisplay(appState.stars_balance);
           saveCache(appState);
+          renderFreebetsBar();
 
           currentBet = {
             roundId: targetRoundId,
             serverRoundId: d.round_id || targetRoundId,
-            bet: betAmount,
+            bet: Number(d.bet_stars || betAmount),
+            freebetId: fbId || "",
             autoEnabled: autoOn,
             autoMult: autoMultVal,
             status: "playing",
@@ -1063,7 +1154,7 @@
           renderPlayersList();
           syncControlsAndButton();
           pollRealAvalancheState();
-          toast(`Ставка ${betAmount} ★ принята`);
+          toast(fbId ? `Фрибет ${currentBet.bet} ★ в игре` : `Ставка ${currentBet.bet} ★ принята`);
           return true;
         } catch (_) {
           isPlacingBet = false;
@@ -1139,6 +1230,7 @@
 
         const betVal = Math.max(1, Math.floor(Number(betInput.value || 10)));
         const autoVal = autoCashEnabled ? Math.max(1.05, Number(targetInput.value || 1.5)) : 0;
+        const fbId = selectedFreebetId;
 
         if (roundPhase === "running" && currentBet && currentBet.roundId === activeRoundId && currentBet.status === "playing") {
           await performCashout(currentMult);
@@ -1148,19 +1240,23 @@
         if (roundPhase === "running" || roundPhase === "crashed") {
           if (queuedBet) return;
           const avail = Number(appState?.stars_balance || 0);
-          if (avail < betVal) {
+          if (!fbId && avail < betVal) {
             toast("Недостаточно звёзд на балансе");
             return;
           }
-          queuedBet = { bet: betVal, autoEnabled: autoCashEnabled, autoMult: autoVal };
+          queuedBet = { bet: betVal, autoEnabled: autoCashEnabled, autoMult: autoVal, freebetId: fbId };
+          if (fbId) {
+            selectedFreebetId = "";
+            renderFreebetsBar();
+          }
           syncControlsAndButton();
-          toast(`Ставка ${betVal} ★ в очереди на следующий раунд`);
+          toast(fbId ? `Фрибет ${betVal} ★ в очереди на следующий раунд` : `Ставка ${betVal} ★ в очереди на следующий раунд`);
           return;
         }
 
         if (roundPhase === "waiting") {
           if (currentBet && currentBet.roundId === activeRoundId) return;
-          await placeBetForRound(activeRoundId, betVal, autoCashEnabled, autoVal);
+          await placeBetForRound(activeRoundId, betVal, autoCashEnabled, autoVal, fbId);
         }
       };
 
@@ -1211,7 +1307,7 @@
           if (queuedBet) {
             const q = queuedBet;
             queuedBet = null;
-            placeBetForRound(rId, q.bet, q.autoEnabled, q.autoMult);
+            placeBetForRound(rId, q.bet, q.autoEnabled, q.autoMult, q.freebetId || "");
           }
 
           renderPlayersList();
@@ -1352,6 +1448,7 @@
         requestAnimationFrame(tickSharedRound);
       }
 
+      renderFreebetsBar();
       renderHistoryBar();
       renderPlayersList();
       requestAnimationFrame(tickSharedRound);
