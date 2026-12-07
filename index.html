@@ -191,23 +191,9 @@
 
             ${canClaim ? `<button type="button" class="btn-main" id="btnClaimEventStage" style="height:40px;min-height:40px;">Забрать награду этапа (+${nextStage.reward_stars} ★)</button>` : ""}
 
-            <a class="advent-banner-link ${adventOpen ? "" : "is-locked"}" href="${adventOpen ? "advent.html" : "#"}" id="adventCalendarLink">
-              <div style="min-width:0;">
-                <div class="row-title">🎄 Адвент-календарь · ${escapeHtml(adventBadge)}</div>
-                <div class="row-sub">${escapeHtml(adventSub)}</div>
-              </div>
-              <span class="pill-ice">${adventOpen ? "Открыть >" : "Скоро"}</span>
-            </a>
+
           </div>
         `;
-
-        const adventLink = document.getElementById("adventCalendarLink");
-        if (adventLink && !adventOpen) {
-          adventLink.onclick = (e) => {
-            e.preventDefault();
-            toast("Адвент-календарь открывается с 7 по 31 декабря");
-          };
-        }
 
         const claimBtn = document.getElementById("btnClaimEventStage");
         if (claimBtn) {

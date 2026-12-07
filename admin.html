@@ -203,6 +203,7 @@
         <div class="grid-2">
           <button type="button" class="btn-ice-sm btn-sm-act" id="admPromoTypeStarsBtn">Тип: Звёзды ★</button>
           <button type="button" class="btn-soft btn-sm-act" id="admPromoTypeCaseBtn">Тип: Кейс</button>
+          <button type="button" class="btn-soft btn-sm-act" id="admPromoTypeDepositBtn">Тип: Бонус к депу %</button>
         </div>
         <input type="text" class="field-input field-sm" id="admPromoCode" placeholder="Код (напр. WINTER26)" />
         <div id="admPromoCaseWrap" style="display:none;">
@@ -863,6 +864,7 @@
 
       const btnPromoStars = document.getElementById("admPromoTypeStarsBtn");
       const btnPromoCase = document.getElementById("admPromoTypeCaseBtn");
+      const btnPromoDeposit = document.getElementById("admPromoTypeDepositBtn");
       const promoCaseWrap = document.getElementById("admPromoCaseWrap");
       const promoAmountInput = document.getElementById("admPromoAmountPerUser");
 
@@ -870,6 +872,7 @@
         promoRewardType = "stars";
         btnPromoStars.className = "btn-ice-sm btn-sm-act";
         btnPromoCase.className = "btn-soft btn-sm-act";
+        btnPromoDeposit.className = "btn-soft btn-sm-act";
         promoCaseWrap.style.display = "none";
         promoAmountInput.placeholder = "За 1 акт. (★)";
       };
@@ -878,8 +881,18 @@
         promoRewardType = "case";
         btnPromoCase.className = "btn-ice-sm btn-sm-act";
         btnPromoStars.className = "btn-soft btn-sm-act";
+        btnPromoDeposit.className = "btn-soft btn-sm-act";
         promoCaseWrap.style.display = "block";
         promoAmountInput.placeholder = "Открытий за 1 акт.";
+      };
+
+      btnPromoDeposit.onclick = () => {
+        promoRewardType = "deposit_pct";
+        btnPromoDeposit.className = "btn-ice-sm btn-sm-act";
+        btnPromoStars.className = "btn-soft btn-sm-act";
+        btnPromoCase.className = "btn-soft btn-sm-act";
+        promoCaseWrap.style.display = "none";
+        promoAmountInput.placeholder = "Процент бонуса к депозиту (%)";
       };
 
       const btnPromo = document.getElementById("admPromoCreateBtn");
@@ -899,6 +912,7 @@
           code,
           reward_type: promoRewardType,
           reward_stars: promoRewardType === "stars" ? amountPerUser : 0,
+          bonus_pct: promoRewardType === "deposit_pct" ? amountPerUser : 0,
           case_id,
           reward_cases: promoRewardType === "case" ? amountPerUser : 0,
           max_uses

@@ -864,6 +864,12 @@ function mountHeader(state, onRefresh) {
         <div id="wDepositPane" style="display:flex;flex-direction:column;gap:10px;">
           <div class="row-sub">Введите сумму пополнения (от 1 ★)</div>
           <input type="number" class="field-input" id="topupStarsInput" min="1" max="10000" value="50" placeholder="Сумма" />
+          <div class="row-sub">Промокод на бонус к пополнению</div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" class="field-input" id="topupPromoInput" placeholder="Промокод" autocomplete="off" style="flex:1;min-width:0;" />
+            <button type="button" class="btn-soft" id="topupPromoApplyBtn" style="white-space:nowrap;">Применить</button>
+          </div>
+          <div class="row-sub" id="topupPromoStatus" style="display:none;color:#7dd3fc;"></div>
 
           <div class="chips-row-3">
             <button type="button" class="btn-soft" data-star-chip="10">10 ★</button>
@@ -998,6 +1004,37 @@ function mountHeader(state, onRefresh) {
   });
 
   document.getElementById("wdAmountInput").oninput = updateWithdrawPreview;
+
+  const topupPromoApplyBtn = document.getElementById("topupPromoApplyBtn");
+  if (topupPromoApplyBtn) topupPromoApplyBtn.onclick = async () => {
+    const input = document.getElementById("topupPromoInput");
+    const code = String(input?.value || "").trim();
+    if (!code) { toast("Введи промокод"); return; }
+    topupPromoApplyBtn.disabled = true;
+    try {
+      const r = await fetch(apiUrl("/api/promo_redeem"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData: tg?.initData || "", code, deposit_only: true })
+      });
+      const d = await r.json();
+      if (!d.ok) { toast(d.message || "Не удалось активировать промокод"); return; }
+      if (d.reward_type !== "deposit_pct") {
+        toast("Этот промокод не предназначен для бонуса к пополнению. Его можно активировать в разделе «Бонусы».");
+        return;
+      }
+      if (onRefresh) await onRefresh();
+      syncWalletModalValues();
+      const status = document.getElementById("topupPromoStatus");
+      if (status) {
+        status.style.display = "block";
+        status.textContent = d.message || "Бонус к пополнению активирован";
+      }
+      input.value = "";
+      toast("Бонус к пополнению активирован!");
+    } catch (_) { toast("Ошибка сети"); }
+    finally { topupPromoApplyBtn.disabled = false; }
+  };
 
   document.getElementById("confirmTopupBtn").onclick = async () => {
     const stars = Math.floor(Number(document.getElementById("topupStarsInput").value || 0));
