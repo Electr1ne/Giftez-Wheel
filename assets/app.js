@@ -1224,12 +1224,9 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
     state.cases = DEFAULT_CASES_LIST;
   }
 
-  const modes = state.system_modes || { maintenance: false, update: false };
-  if (!checkIsAdmin(state) && (modes.update || modes.maintenance)) {
-    renderSystemLockScreen(modes.update ? "update" : "maintenance");
-    return null;
-  }
-
+  // Не блокируем интерфейс по устаревшему кэшу до проверки свежего состояния
+  // с сервера: иначе администратор мог получить экран техработ и все обработчики
+  // кнопок не успевали назначиться.
   const syncFromServer = async () => {
     if (!tg?.initData) return state;
     try {

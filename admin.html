@@ -285,6 +285,26 @@
     <div class="adm-pane fade-in" id="pane-system">
       <div class="compact-card">
         <div class="compact-head">
+          <h3>Управление доступностью</h3>
+          <span class="pill-ice">SYSTEM</span>
+        </div>
+        <div class="compact-row">
+          <div>
+            <div class="row-title">Технические работы</div>
+            <div class="row-sub">Временно закрывает доступ игрокам на время обслуживания</div>
+          </div>
+          <button type="button" class="btn-soft btn-sm-act" id="btnModeMaint">ВЫКЛ</button>
+        </div>
+        <div class="compact-row">
+          <div>
+            <div class="row-title">Режим обновления</div>
+            <div class="row-sub">Показывает игрокам экран обновления до его отключения</div>
+          </div>
+          <button type="button" class="btn-soft btn-sm-act" id="btnModeUpd">ВЫКЛ</button>
+        </div>
+      </div>
+      <div class="compact-card">
+        <div class="compact-head">
           <h3>Превью режима «Поп-ит»</h3>
           <span class="pill-ice">PREVIEW</span>
         </div>
@@ -455,8 +475,10 @@
 
         const snowEnabled = m.event_snowflakes_enabled !== false;
         const btnSnow = document.getElementById("btnToggleSnowflakes");
-        btnSnow.textContent = snowEnabled ? "ОТКРЫТ" : "ЗАКРЫТ";
-        btnSnow.className = snowEnabled ? "btn-ice-sm btn-sm-act" : "btn-red-sm btn-sm-act";
+        if (btnSnow) {
+          btnSnow.textContent = snowEnabled ? "ОТКРЫТ" : "ЗАКРЫТ";
+          btnSnow.className = snowEnabled ? "btn-ice-sm btn-sm-act" : "btn-red-sm btn-sm-act";
+        }
 
         const xrayEnabled = Boolean(m.admin_scratch_xray);
         const btnXray = document.getElementById("btnToggleScratchXray");
@@ -467,10 +489,14 @@
 
         const btnM = document.getElementById("btnModeMaint");
         const btnU = document.getElementById("btnModeUpd");
-        btnM.textContent = m.maintenance ? "ВКЛ" : "ВЫКЛ";
-        btnU.textContent = m.update ? "ВКЛ" : "ВЫКЛ";
-        btnM.className = m.maintenance ? "btn-red-sm btn-sm-act" : "btn-soft btn-sm-act";
-        btnU.className = m.update ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+        if (btnM) {
+          btnM.textContent = m.maintenance ? "ВКЛ" : "ВЫКЛ";
+          btnM.className = m.maintenance ? "btn-red-sm btn-sm-act" : "btn-soft btn-sm-act";
+        }
+        if (btnU) {
+          btnU.textContent = m.update ? "ВКЛ" : "ВЫКЛ";
+          btnU.className = m.update ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+        }
 
         populateDynamicCaseSelects();
         syncStockInfo();
@@ -701,8 +727,8 @@
 
       const btnPopitAdm = document.getElementById("btnPopitPreviewAdmin");
       const btnPopitPub = document.getElementById("btnPopitPreviewPublic");
-      btnPopitAdm.onclick = () => togglePopitPreview("admin", btnPopitAdm);
-      btnPopitPub.onclick = () => togglePopitPreview("public", btnPopitPub);
+      if (btnPopitAdm) btnPopitAdm.onclick = () => togglePopitPreview("admin", btnPopitAdm);
+      if (btnPopitPub) btnPopitPub.onclick = () => togglePopitPreview("public", btnPopitPub);
 
       async function mutateUserBadge(actionType, btnEl) {
         const username = document.getElementById("admBadgeUserInput").value.trim();
@@ -941,7 +967,8 @@
         }
       };
 
-      document.getElementById("admStockCaseSelect").onchange = syncStockInfo;
+      const stockCaseSelect = document.getElementById("admStockCaseSelect");
+      if (stockCaseSelect) stockCaseSelect.onchange = syncStockInfo;
       const btnRestockAdd = document.getElementById("admRestockAddBtn");
       const btnStockTotal = document.getElementById("admStockSetTotalBtn");
       btnRestockAdd.onclick = () => updateCaseStock("add", btnRestockAdd);
@@ -976,9 +1003,10 @@
 
       const btnMaint = document.getElementById("btnModeMaint");
       const btnUpd = document.getElementById("btnModeUpd");
-      btnMaint.onclick = () => toggleMode("maintenance", btnMaint);
-      btnUpd.onclick = () => toggleMode("update", btnUpd);
-      document.getElementById("admReloadReqsBtn").onclick = loadRequests;
+      if (btnMaint) btnMaint.onclick = () => toggleMode("maintenance", btnMaint);
+      if (btnUpd) btnUpd.onclick = () => toggleMode("update", btnUpd);
+      const reloadReqsBtn = document.getElementById("admReloadReqsBtn");
+      if (reloadReqsBtn) reloadReqsBtn.onclick = loadRequests;
 
       const btnStarsModeWager = document.getElementById("admStarsModeWagerBtn");
       const btnStarsModeWithdraw = document.getElementById("admStarsModeWithdrawBtn");
