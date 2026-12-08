@@ -626,7 +626,7 @@ function renderSystemLockScreen(mode) {
   const isUpd = mode === "update";
   document.body.className = "locked-body";
   document.body.innerHTML = `
-    <div class="lock-screen fade-in">
+    <div class="lock-screen">
       <div class="lock-clock">
         <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
           <circle cx="12" cy="12" r="9"></circle>
@@ -637,6 +637,7 @@ function renderSystemLockScreen(mode) {
       <p style="font-size:13.5px;color:var(--muted);line-height:1.45;">
         ${isUpd ? "Обновляем GiftezUp и готовим зимние новинки. Скоро вернёмся!" : "Исправляем и улучшаем работу сервиса. Скоро вернёмся!"}
       </p>
+      <span class="lock-caption">${isUpd ? "Устанавливаем обновление" : "Работы уже ведутся"}</span>
     </div>
   `;
 }
@@ -953,12 +954,22 @@ function mountHeader(state, onRefresh) {
       return;
     }
 
-    let bonus = Math.floor(amount * Number(promo.bonus_pct) / 100);
+    const exactBonus = amount * Number(promo.bonus_pct) / 100;
+    let bonus = Math.floor(exactBonus);
     const cap = Number(promo.max_bonus_stars || 0);
     if (cap > 0) bonus = Math.min(bonus, cap);
-    const total = amount + bonus;
+    const minDeposit = Number(promo.min_deposit_stars || 0);
+    const minForOneBonus = Math.ceil(100 / Number(promo.bonus_pct));
+    const required = Math.max(minDeposit, minForOneBonus);
     preview.style.display = "block";
-    value.textContent = `${total} ★ (пополнение ${amount} ★ + бонус ${bonus} ★)`;
+    if (amount < required || bonus < 1) {
+      value.textContent = `Бонус по расчёту: ${exactBonus.toFixed(2).replace(/\.00$/, "")} ★. Для получения хотя бы 1 ★ бонуса увеличь пополнение минимум до ${required} ★${minDeposit > 0 ? ` (минимум промокода: ${minDeposit} ★)` : ""}.`;
+      value.style.color = "#ffbd69";
+    } else {
+      const total = amount + bonus;
+      value.textContent = `${total} ★ (пополнение ${amount} ★ + бонус ${bonus} ★)`;
+      value.style.color = "";
+    }
   }
 
   function updateWithdrawPreview() {

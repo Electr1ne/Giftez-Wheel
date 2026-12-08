@@ -67,8 +67,42 @@ body {
 }
 
 body.locked-body {
-  padding: 16px;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+}
+
+body.locked-body::before,
+body.locked-body::after {
+  content: "";
+  position: fixed;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  filter: blur(85px);
+  opacity: .22;
+  pointer-events: none;
+  z-index: -1;
+  animation: lockAura 8s ease-in-out infinite alternate;
+}
+body.locked-body::before {
+  background: #0ea5e9;
+  top: -150px;
+  left: -120px;
+}
+body.locked-body::after {
+  background: #6366f1;
+  right: -150px;
+  bottom: -160px;
+  animation-delay: -4s;
 }
 
 .snow-canvas {
@@ -1541,25 +1575,111 @@ canvas#rouletteCanvas {
 }
 
 .lock-screen {
+  position: relative;
+  width: min(100%, 430px);
+  min-height: 310px;
+  padding: 38px 28px 34px;
+  margin: auto;
   text-align: center;
-  max-width: 340px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 15px;
+  border: 1px solid rgba(148, 197, 255, .18);
+  border-radius: 28px;
+  background: linear-gradient(145deg, rgba(20, 32, 54, .88), rgba(10, 17, 31, .94));
+  box-shadow: 0 24px 90px rgba(0, 0, 0, .42), inset 0 1px rgba(255,255,255,.05);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: lockCardIn .75s cubic-bezier(.2,.8,.2,1) both;
 }
-
-.lock-clock {
-  width: 88px;
-  height: 88px;
+.lock-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(125,211,252,.45), transparent 42%, rgba(129,140,248,.3));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.lock-screen h1 {
+  font-size: clamp(22px, 5vw, 27px) !important;
+  line-height: 1.2;
+  letter-spacing: -.7px;
+  margin-top: 3px;
+}
+.lock-screen p {
+  max-width: 310px;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  margin: 0;
+}
+.lock-screen .lock-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  color: var(--ice-bright);
+  background: rgba(56,189,248,.09);
+  border: 1px solid rgba(56,189,248,.18);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+}
+.lock-screen .lock-caption::before {
+  content: "";
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--ice-soft);
-  border: 1.5px solid var(--ice-border);
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+  animation: lockPulse 1.5s ease-in-out infinite;
+}
+.lock-clock {
+  width: 94px;
+  height: 94px;
+  flex: 0 0 auto;
+  border-radius: 30px;
+  background: linear-gradient(145deg, rgba(56,189,248,.2), rgba(99,102,241,.12));
+  border: 1px solid rgba(125,211,252,.38);
   color: var(--ice-bright);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 28px var(--ice-glow);
+  box-shadow: 0 0 38px var(--ice-glow), inset 0 1px rgba(255,255,255,.1);
+  animation: lockFloat 3.4s ease-in-out infinite;
+}
+.lock-clock svg { filter: drop-shadow(0 0 9px rgba(125,211,252,.35)); }
+@keyframes lockCardIn {
+  from { opacity: 0; transform: translateY(22px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes lockFloat {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-8px) rotate(2deg); }
+}
+@keyframes lockPulse {
+  0%, 100% { opacity: .45; transform: scale(.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+@keyframes lockAura {
+  from { transform: scale(.9); opacity: .15; }
+  to { transform: scale(1.12); opacity: .28; }
+}
+@media (max-width: 480px) {
+  body.locked-body { padding: 18px; }
+  .lock-screen { min-height: 290px; padding: 32px 22px; border-radius: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lock-screen, .lock-clock, body.locked-body::before, body.locked-body::after,
+  .lock-screen .lock-caption::before { animation: none !important; }
 }
 
 .toast {

@@ -215,6 +215,10 @@
           <input type="number" class="field-input field-sm" id="admPromoAmountPerUser" min="1" placeholder="За 1 акт. (★ / шт.)" />
           <input type="number" class="field-input field-sm" id="admPromoUses" min="1" placeholder="Лимит акт." />
         </div>
+        <div id="admPromoDepositMinWrap" style="display:none;">
+          <input type="number" class="field-input field-sm" id="admPromoMinDeposit" min="1" step="1" placeholder="Минимальная сумма пополнения (★)" />
+          <div class="row-sub">Промокод можно применить только при пополнении на эту сумму или больше. 0 — без ограничения.</div>
+        </div>
         <button type="button" class="btn-main btn-sm-act" id="admPromoCreateBtn">Создать промокод</button>
       </div>
     </div>
@@ -910,6 +914,7 @@
       const btnPromoDeposit = document.getElementById("admPromoTypeDepositBtn");
       const promoCaseWrap = document.getElementById("admPromoCaseWrap");
       const promoAmountInput = document.getElementById("admPromoAmountPerUser");
+      const promoDepositMinWrap = document.getElementById("admPromoDepositMinWrap");
 
       btnPromoStars.onclick = () => {
         promoRewardType = "stars";
@@ -917,6 +922,7 @@
         btnPromoCase.className = "btn-soft btn-sm-act";
         btnPromoDeposit.className = "btn-soft btn-sm-act";
         promoCaseWrap.style.display = "none";
+        promoDepositMinWrap.style.display = "none";
         promoAmountInput.placeholder = "За 1 акт. (★)";
       };
 
@@ -926,6 +932,7 @@
         btnPromoStars.className = "btn-soft btn-sm-act";
         btnPromoDeposit.className = "btn-soft btn-sm-act";
         promoCaseWrap.style.display = "block";
+        promoDepositMinWrap.style.display = "none";
         promoAmountInput.placeholder = "Открытий за 1 акт.";
       };
 
@@ -935,6 +942,7 @@
         btnPromoStars.className = "btn-soft btn-sm-act";
         btnPromoCase.className = "btn-soft btn-sm-act";
         promoCaseWrap.style.display = "none";
+        promoDepositMinWrap.style.display = "block";
         promoAmountInput.placeholder = "Процент бонуса к депозиту (%)";
       };
 
@@ -956,6 +964,7 @@
           reward_type: promoRewardType,
           reward_stars: promoRewardType === "stars" ? amountPerUser : 0,
           bonus_pct: promoRewardType === "deposit_pct" ? amountPerUser : 0,
+          min_deposit_stars: promoRewardType === "deposit_pct" ? Math.max(0, Math.floor(Number(document.getElementById("admPromoMinDeposit").value || 0))) : 0,
           case_id,
           reward_cases: promoRewardType === "case" ? amountPerUser : 0,
           max_uses
