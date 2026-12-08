@@ -835,7 +835,7 @@
         const tStars = getTargetStars();
         if (bet >= tStars) return 0;
         const rawPct = (bet / Math.max(1, tStars)) * 100;
-        return Math.min(80, Math.max(0.1, Number(rawPct.toFixed(2))));
+        return Math.min(85, Math.max(0.1, Number((rawPct * 1.05).toFixed(2))));
       }
 
       function getChanceTheme(pct) {
@@ -1515,5 +1515,11 @@
       };
     })();
   </script>
+
+  <footer class="site-legal-footer">
+    <div style="font-weight:900;color:#fbbf24;letter-spacing:.08em;margin-bottom:4px;">18+</div>
+    <div>Сервис предназначен только для совершеннолетних. Участие связано со случайными результатами и не гарантирует выигрыш.</div>
+    <div style="margin-top:7px;opacity:.8;">© 2026 GiftEzUP. Все права защищены.</div>
+  </footer>
 </body>
 </html>

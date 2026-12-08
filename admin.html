@@ -372,45 +372,6 @@
 
       <div class="compact-card">
         <div class="compact-head">
-          <h3>Дизайн и доступ</h3>
-          <span class="pill-ice">SYSTEM</span>
-        </div>
-
-        <div class="compact-row">
-          <div>
-            <div class="row-title">Мой вид (Админ)</div>
-            <div class="row-sub">Версия витрины для администратора</div>
-          </div>
-          <button type="button" class="btn-ice-sm btn-sm-act" id="btnUiAdminVer">v2</button>
-        </div>
-
-        <div class="compact-row">
-          <div>
-            <div class="row-title">Вид для всех игроков</div>
-            <div class="row-sub">Актуальная витрина для всех пользователей</div>
-          </div>
-          <button type="button" class="btn-ice-sm btn-sm-act" id="btnUiPublicVer">v2</button>
-        </div>
-
-        <div class="compact-row">
-          <div>
-            <div class="row-title">Техработы</div>
-            <div class="row-sub">Закрыть доступ игрокам</div>
-          </div>
-          <button type="button" class="btn-soft btn-sm-act" id="btnModeMaint">...</button>
-        </div>
-
-        <div class="compact-row">
-          <div>
-            <div class="row-title">Режим обновления</div>
-            <div class="row-sub">Экран выкатки патча</div>
-          </div>
-          <button type="button" class="btn-soft btn-sm-act" id="btnModeUpd">...</button>
-        </div>
-      </div>
-
-      <div class="compact-card">
-        <div class="compact-head">
           <h3>Рассылка в ЛС</h3>
           <span class="pill-ice">PUSH</span>
         </div>
@@ -492,15 +453,6 @@
           btnPopitPub.className = popPubOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
         }
 
-        const btnAdmV = document.getElementById("btnUiAdminVer");
-        const btnPubV = document.getElementById("btnUiPublicVer");
-        const admVer = m.ui_admin_version || "v2";
-        const pubVer = m.ui_public_version || "v2";
-
-        btnAdmV.textContent = admVer.toUpperCase();
-        btnPubV.textContent = pubVer.toUpperCase();
-        btnPubV.className = pubVer === "v2" ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
-
         const snowEnabled = m.event_snowflakes_enabled !== false;
         const btnSnow = document.getElementById("btnToggleSnowflakes");
         btnSnow.textContent = snowEnabled ? "ОТКРЫТ" : "ЗАКРЫТ";
@@ -576,24 +528,6 @@
           saveCache(appState);
           syncModeLabels();
           toast(d.message || "Готово");
-        }
-      }
-
-      async function toggleUiScope(scope, btnEl) {
-        if (!appState) return;
-        btnEl.disabled = true;
-        const m = appState.system_modes || {};
-        const cur = scope === "admin" ? (m.ui_admin_version || "v2") : (m.ui_public_version || "v2");
-        const nextVer = cur === "v2" ? "v1" : "v2";
-        const d = await adminPost("/api/admin/ui_version", { scope, version: nextVer });
-        btnEl.disabled = false;
-        if (d && d.system_modes) {
-          appState.system_modes = d.system_modes;
-          appState.ui_version = d.ui_version;
-          saveCache(appState);
-          syncModeLabels();
-          await session.syncFromServer();
-          toast(scope === "admin" ? `Твой вид: ${nextVer.toUpperCase()}` : `Для всех: ${nextVer.toUpperCase()}`);
         }
       }
 
@@ -1039,10 +973,6 @@
         }
       };
 
-      const btnAdmV = document.getElementById("btnUiAdminVer");
-      const btnPubV = document.getElementById("btnUiPublicVer");
-      btnAdmV.onclick = () => toggleUiScope("admin", btnAdmV);
-      btnPubV.onclick = () => toggleUiScope("public", btnPubV);
 
       const btnMaint = document.getElementById("btnModeMaint");
       const btnUpd = document.getElementById("btnModeUpd");

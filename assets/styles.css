@@ -51,8 +51,19 @@ html, body {
 
 body {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   padding: 12px 14px 98px;
+}
+
+/* Юридический блок всегда располагается под всем содержимым страницы */
+.site-legal-footer {
+  display: block;
+  width: 100%;
+  max-width: 430px;
+  flex: 0 0 auto;
+  margin: 28px auto 100px !important;
 }
 
 body.locked-body {
@@ -1575,4 +1586,22 @@ canvas#rouletteCanvas {
   transform: translateX(-50%) translateY(0);
   opacity: 1;
   visibility: visible;
+}
+
+/* v2 visual polish */
+.compact-card, .event-banner-card, .game-tile-card, .upgrade-card-banner {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .16);
+}
+.compact-card {
+  border-color: color-mix(in srgb, var(--border-strong) 72%, transparent);
+}
+button, .btn-main, .btn-ice-sm, .btn-soft, a.game-tile-card {
+  transition: transform .16s ease, filter .16s ease, box-shadow .16s ease;
+}
+button:not(:disabled):active, .btn-main:active, .btn-ice-sm:active, .btn-soft:active {
+  transform: translateY(1px) scale(.985);
+}
+@media (hover: hover) {
+  .compact-card:hover, .event-banner-card:hover { border-color: var(--ice-border); }
+  a.game-tile-card:hover { filter: brightness(1.06); transform: translateY(-2px); }
 }
