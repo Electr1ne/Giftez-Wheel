@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GiftezUp — Кейсы</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="assets/styles.css" />
+  <link rel="stylesheet" href="assets/styles.css?v=20261209-violet-blue" />
 </head>
 <body>
   <div class="app">
@@ -19,7 +19,7 @@
     <div id="casesCatalogMount"></div>
   </div>
 
-  <script src="assets/app.js?v=20261209-maintenance-gate-2"></script>
+  <script src="assets/app.js?v=20261209-wallet-modal-fix"></script>
   <script>
     (function () {
       let appState = null;
@@ -53,10 +53,13 @@
 
         const cardsHtml = orderedCases
           .map((c) => {
-            const href = c.is_daily || c.id === "daily"
-              ? "case-daily.html"
-              : `case.html?id=${encodeURIComponent(c.id)}`;
-            const isSoldOut = !c.is_daily && Boolean(c.is_sold_out);
+            const isDailyCase = Boolean(c.is_daily)
+              || String(c.id || "").toLowerCase() === "daily"
+              || String(c.category || "").toLowerCase() === "daily";
+            const href = isDailyCase
+              ? "./case-daily.html"
+              : `./case.html?id=${encodeURIComponent(c.id)}`;
+            const isSoldOut = !isDailyCase && Boolean(c.is_sold_out);
             const hasFreeOpen = !isSoldOut && hasFreeOpenForCase(appState, c);
             const hasLimit = c.availability === "limited" && typeof c.max_opens === "number";
             const rem = typeof c.remaining === "number" ? c.remaining : c.max_opens;
@@ -67,7 +70,7 @@
             else if (Number(c.price) >= 75 || c.id === "newyear") tierCls = "tier-gold";
             else if (Number(c.price) >= 20 || c.id === "morozniy") tierCls = "tier-indigo";
 
-            const limitLine = c.is_daily
+            const limitLine = isDailyCase
               ? `<div class="case-limit-line">Бесплатно раз в 24 часа</div>`
               : (hasLimit
                   ? `<div class="case-limit-line">Осталось: <b>${rem}</b> из ${c.max_opens}</div>`
@@ -75,17 +78,18 @@
                       ? `<div class="case-limit-line">Временный кейс · до 1 января, 00:00 МСК</div>`
                       : `<div class="case-limit-line">${c.reroll_allowed === false ? "Без перекрута" : `Перекрут ${Number(c.reroll_price || 0)} ★`}</div>`));
 
-            const btnText = c.is_daily
+            const btnText = isDailyCase
               ? "БЕСПЛАТНО"
               : (isSoldOut ? "РАСКУПЛЕН" : (hasFreeOpen ? "БЕСПЛАТНО" : `${Number(c.price)} ★`));
 
-            const tagText = c.is_daily
+            const tagText = isDailyCase
               ? "ЕЖЕДНЕВНЫЙ"
               : (isHiddenBeforeDec1 ? "СКРЫТ ДО 1 ДЕК" : (hasFreeOpen ? "БОНУС" : (c.badge || "ЗИМА")));
 
             return `
               <a class="case-card-link ${tierCls} ${isSoldOut ? "is-disabled-card" : ""}"
                  href="${isSoldOut ? "javascript:void(0)" : href}"
+                 ${isDailyCase && !isSoldOut ? 'data-daily-case-link="1"' : ""}
                  ${isSoldOut ? 'aria-disabled="true" data-sold-out="1"' : ""}>
                 <span class="case-tag">${escapeHtml(tagText)}</span>
                 <div class="case-art">
@@ -102,6 +106,17 @@
         host.innerHTML = `
           <div class="cases-grid-2 fade-in">${cardsHtml || `<div class="empty-box" style="grid-column:1/-1;">Кейсы пока недоступны</div>`}</div>
         `;
+
+        // Ежедневный кейс открываем явной навигацией, чтобы переход не зависел
+        // от обработчиков карточек/Telegram WebView и текущего пути страницы.
+        host.querySelectorAll('[data-daily-case-link="1"]').forEach((card) => {
+          card.addEventListener("click", (e) => {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            const target = new URL("./case-daily.html", document.baseURI);
+            window.location.assign(target.href);
+          });
+        });
 
         host.querySelectorAll('[data-sold-out="1"]').forEach((card) => {
           card.onclick = (e) => {

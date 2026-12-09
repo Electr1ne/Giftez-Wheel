@@ -842,9 +842,9 @@ function mountHeader(state, onRefresh) {
     modal.className = "backdrop";
     modal.innerHTML = `
       <div class="wallet-sheet" onclick="event.stopPropagation()">
-        <div class="card-head">
+        <div class="card-head wallet-modal-head">
           <h2 style="font-size:19px;font-weight:900;">Кошелёк</h2>
-          <button type="button" class="btn-mini-refresh" id="closeWalletBtn">✕</button>
+          <button type="button" class="btn-mini-refresh wallet-close-btn" id="closeWalletBtn" aria-label="Закрыть кошелёк" title="Закрыть">✕</button>
         </div>
 
         <div class="wallet-tabs">
@@ -866,7 +866,7 @@ function mountHeader(state, onRefresh) {
           <div class="row-sub">Введите сумму пополнения (от 1 ★)</div>
           <input type="number" class="field-input" id="topupStarsInput" min="1" max="10000" value="50" placeholder="Сумма" />
           <div class="row-sub">Промокод на бонус к пополнению</div>
-          <div style="display:flex;gap:8px;">
+          <div class="topup-promo-row" style="display:flex;gap:8px;">
             <input type="text" class="field-input" id="topupPromoInput" placeholder="Промокод" autocomplete="off" style="flex:1;min-width:0;" />
             <button type="button" class="btn-soft" id="topupPromoApplyBtn" style="white-space:nowrap;">Применить</button>
           </div>
