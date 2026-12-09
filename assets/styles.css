@@ -1966,3 +1966,538 @@ body.locked-body::before {
 body.locked-body::after {
   background: #5961c9;
 }
+
+
+/* =========================================================
+   GIFTEZUP — INNER PAGES REDESIGN
+   Homepage (index.html) intentionally remains untouched.
+   Visual-only layer: existing IDs, game logic and API hooks
+   are preserved.
+   ========================================================= */
+
+body.redesign-inner {
+  --bg: #080a19;
+  --panel: rgba(17, 20, 45, .94);
+  --panel-2: rgba(25, 29, 63, .96);
+  --panel-3: rgba(34, 39, 82, .96);
+  --border: rgba(143, 133, 255, .18);
+  --border-strong: rgba(158, 151, 255, .34);
+  --text: #f5f4ff;
+  --muted: #a7add0;
+  --ice: #8c7cff;
+  --ice-bright: #c9c4ff;
+  --ice-soft: rgba(125, 111, 255, .15);
+  --ice-border: rgba(154, 145, 255, .42);
+  --ice-glow: rgba(105, 91, 255, .24);
+  --indigo: #626de0;
+  --violet: #9a72ff;
+  --gold: #f3c96b;
+  --gold-soft: rgba(243, 201, 107, .13);
+  background:
+    radial-gradient(ellipse at 12% -8%, rgba(108, 91, 255, .24), transparent 42%),
+    radial-gradient(ellipse at 100% 20%, rgba(40, 100, 210, .16), transparent 38%),
+    linear-gradient(180deg, #090b1d 0%, #080a18 55%, #090d20 100%) !important;
+  color: var(--text);
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+body.redesign-inner::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .20;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #d7d4ff 99%, transparent),
+    radial-gradient(1px 1px at 82% 12%, #9daaff 99%, transparent),
+    radial-gradient(1px 1px at 66% 38%, #d7d4ff 99%, transparent),
+    radial-gradient(1px 1px at 24% 72%, #9daaff 99%, transparent),
+    radial-gradient(1px 1px at 91% 83%, #d7d4ff 99%, transparent);
+  background-size: 260px 260px;
+}
+body.redesign-inner .app {
+  max-width: 470px;
+  gap: 13px;
+}
+body.redesign-inner .top-bar,
+body.redesign-inner .header-card {
+  background: linear-gradient(135deg, rgba(22, 25, 57, .96), rgba(13, 17, 42, .94));
+  border: 1px solid rgba(151, 145, 255, .28);
+  border-radius: 20px;
+  box-shadow: 0 14px 36px rgba(0,0,0,.32), inset 0 1px rgba(255,255,255,.055);
+}
+body.redesign-inner .section-card,
+body.redesign-inner .compact-card,
+body.redesign-inner .adv-hero,
+body.redesign-inner .event-banner-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(24, 28, 63, .97), rgba(13, 17, 41, .98));
+  border: 1px solid rgba(145, 139, 255, .23);
+  border-radius: 22px;
+  box-shadow: 0 15px 34px rgba(0,0,0,.25), inset 0 1px rgba(255,255,255,.045);
+}
+body.redesign-inner .section-card::before,
+body.redesign-inner .compact-card::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(190,185,255,.45), transparent);
+  pointer-events: none;
+}
+body.redesign-inner .card-head {
+  align-items: center;
+  margin-bottom: 14px;
+}
+body.redesign-inner .card-head h2,
+body.redesign-inner h2 {
+  color: #f7f6ff;
+  letter-spacing: -.025em;
+}
+body.redesign-inner .row-sub,
+body.redesign-inner .muted,
+body.redesign-inner .note-box,
+body.redesign-inner .empty-box {
+  color: #aeb4d8;
+}
+body.redesign-inner .note-box,
+body.redesign-inner .empty-box,
+body.redesign-inner .popit-stat-box,
+body.redesign-inner .av-history-bar {
+  background: linear-gradient(135deg, rgba(35, 40, 83, .78), rgba(18, 23, 54, .9));
+  border: 1px solid rgba(143, 147, 255, .18);
+  border-radius: 16px;
+}
+body.redesign-inner .pill-ice,
+body.redesign-inner .req-badge {
+  background: rgba(130, 116, 255, .14);
+  border: 1px solid rgba(157, 147, 255, .34);
+  color: #d6d1ff;
+  border-radius: 999px;
+  letter-spacing: .045em;
+}
+body.redesign-inner .btn-main,
+body.redesign-inner .btn-topup-sm,
+body.redesign-inner .hero-open-btn {
+  background: linear-gradient(110deg, #8b72ff 0%, #5b68d8 55%, #367dc8 100%);
+  border: 1px solid rgba(205, 200, 255, .24);
+  color: #fff;
+  box-shadow: 0 9px 23px rgba(89, 92, 220, .24), inset 0 1px rgba(255,255,255,.16);
+}
+body.redesign-inner .btn-ice-sm,
+body.redesign-inner .btn-soft,
+body.redesign-inner .btn-mini-refresh,
+body.redesign-inner .upg-icon-btn {
+  background: rgba(94, 96, 183, .16);
+  border: 1px solid rgba(153, 151, 255, .25);
+  color: #d9d7ff;
+  border-radius: 12px;
+}
+body.redesign-inner input,
+body.redesign-inner select,
+body.redesign-inner textarea {
+  background: rgba(8, 12, 32, .82);
+  border: 1px solid rgba(145, 148, 230, .26);
+  color: #f5f4ff;
+  border-radius: 12px;
+}
+body.redesign-inner button:focus-visible,
+body.redesign-inner a:focus-visible,
+body.redesign-inner input:focus-visible,
+body.redesign-inner select:focus-visible {
+  outline: 2px solid #a9a0ff;
+  outline-offset: 3px;
+}
+body.redesign-inner .items-stack { gap: 11px; }
+body.redesign-inner .items-stack > *,
+body.redesign-inner .inv-tile,
+body.redesign-inner .case-card-link,
+body.redesign-inner .game-tile-card {
+  border: 1px solid rgba(145, 145, 245, .2);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(32, 37, 79, .92), rgba(15, 20, 48, .98));
+  box-shadow: 0 9px 22px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.035);
+}
+body.redesign-inner .case-card-link {
+  border-color: rgba(153, 145, 255, .26);
+}
+body.redesign-inner .case-card-link:active,
+body.redesign-inner .inv-tile:active {
+  transform: scale(.985);
+}
+body.redesign-inner .bottom-nav-wrap { max-width: 460px; }
+body.redesign-inner .bottom-nav {
+  background: rgba(12, 16, 39, .96);
+  border: 1px solid rgba(143, 142, 255, .32);
+  box-shadow: 0 15px 38px rgba(0,0,0,.5), inset 0 1px rgba(255,255,255,.07);
+  backdrop-filter: blur(20px);
+}
+body.redesign-inner .bottom-nav .nav-indicator {
+  background: linear-gradient(135deg, rgba(141, 120, 255, .24), rgba(59, 121, 218, .2));
+  border-color: rgba(166, 157, 255, .45);
+}
+body.redesign-inner .bottom-nav .nav-tab.active { color: #c8c0ff; }
+
+/* Profile — identity header, wallet metrics and activity panels */
+body.rz-profile .section-card:first-of-type {
+  background:
+    radial-gradient(circle at 90% 0%, rgba(126, 104, 255, .23), transparent 42%),
+    linear-gradient(145deg, rgba(29, 31, 75, .98), rgba(13, 18, 46, .98));
+}
+body.rz-profile #profStarsVal { color: #ffe29a !important; }
+body.rz-profile #profAvailVal { color: #9edbff !important; }
+body.rz-profile .grid-2 .note-box { min-height: 82px; display:flex; flex-direction:column; justify-content:center; gap:5px; }
+
+/* Bonuses and advent — reward-first cards */
+body.rz-bonuses .ticket-preview-card,
+body.rz-bonuses .section-card:has(.ticket-preview-card) {
+  background: linear-gradient(145deg, rgba(37, 38, 89, .96), rgba(14, 19, 47, .98));
+}
+body.rz-advent .adv-hero {
+  background:
+    radial-gradient(circle at 85% 12%, rgba(140, 123, 255, .27), transparent 38%),
+    linear-gradient(145deg, rgba(31, 35, 83, .98), rgba(12, 18, 45, .98));
+  border-color: rgba(174, 164, 255, .34);
+}
+body.rz-advent .adv-stat {
+  background: rgba(9, 14, 38, .48);
+  border: 1px solid rgba(166, 160, 255, .2);
+  border-radius: 14px;
+}
+
+/* Case catalogue and case detail */
+body.rz-cases .sec-row,
+body.rz-case-detail .sec-row { margin-bottom: 2px; }
+body.rz-cases #casesCatalogMount { display: grid; gap: 13px; }
+body.rz-case-detail .section-card { background: linear-gradient(145deg, rgba(30, 34, 79, .98), rgba(12, 17, 43, .98)); }
+body.rz-case-detail .case-open-area,
+body.rz-case-detail .case-prize-card { border-radius: 18px; }
+
+/* Inventory — gift gallery */
+body.rz-inventory .inv-grid-2col { gap: 12px; }
+body.rz-inventory .inv-tile { overflow: hidden; }
+body.rz-inventory .inv-tile-art {
+  background: radial-gradient(circle, rgba(127, 116, 255, .22), rgba(12, 17, 43, .7));
+  border-bottom: 1px solid rgba(151, 148, 255, .17);
+}
+body.rz-inventory .inv-tile-title { color: #f3f1ff; }
+
+/* Withdrawals — status clarity and timeline */
+body.rz-requests .req-badge.processing { color: #f5d48a; background: rgba(210, 154, 55, .12); border-color: rgba(230, 177, 82, .3); }
+body.rz-requests .req-badge.done { color: #8ce2bd; background: rgba(52, 180, 130, .12); border-color: rgba(88, 212, 160, .28); }
+body.rz-requests .items-stack > * { padding: 14px; }
+
+/* Upgrader — preserve wheel, bet, target and multiplier mechanics */
+body.rz-upgrader .upg-top-tools { padding: 8px 2px; }
+body.rz-upgrader .section-card { background: radial-gradient(circle at 50% 0%, rgba(119, 105, 255, .2), transparent 42%), linear-gradient(150deg, rgba(28, 33, 78, .98), rgba(12, 17, 43, .98)); }
+body.rz-upgrader .upg-icon-btn { width: 38px; height: 38px; }
+body.rz-upgrader .upg-wheel,
+body.rz-upgrader .upg-wheel-wrap,
+body.rz-upgrader .upg-target-card { border-radius: 20px; }
+
+/* Avalanche — cold blue arena with violet control surfaces */
+body.rz-avalanche .avalanche-arena {
+  border: 1px solid rgba(145, 168, 255, .35);
+  border-radius: 22px;
+  box-shadow: 0 0 36px rgba(73, 111, 230, .14), inset 0 0 40px rgba(113, 127, 255, .08);
+}
+body.rz-avalanche .section-card { background: linear-gradient(145deg, rgba(18, 29, 68, .97), rgba(11, 17, 43, .98)); }
+
+/* Pop-it — game board is the visual focus */
+body.rz-popit .popit-board-wrap {
+  background: radial-gradient(circle at 50% 45%, rgba(108, 115, 255, .18), rgba(12, 17, 43, .8));
+  border: 1px solid rgba(143, 151, 255, .24);
+  border-radius: 22px;
+  padding: 12px;
+}
+body.rz-popit .popit-stat-box { padding: 11px; }
+body.rz-popit .popit-stat-val { color: #c9c2ff; }
+
+/* Admin — dense but readable control center */
+body.rz-admin .adm-tabs-grid {
+  background: rgba(12, 16, 41, .88);
+  border: 1px solid rgba(144, 143, 255, .23);
+  border-radius: 18px;
+  padding: 6px;
+  gap: 6px;
+}
+body.rz-admin .adm-tab-btn {
+  border-radius: 13px;
+  background: rgba(44, 49, 98, .42);
+  border: 1px solid rgba(143, 145, 255, .15);
+}
+body.rz-admin .adm-tab-btn.active {
+  background: linear-gradient(135deg, rgba(137, 116, 255, .34), rgba(68, 105, 207, .27));
+  border-color: rgba(174, 164, 255, .42);
+  color: #e8e4ff;
+  box-shadow: inset 0 1px rgba(255,255,255,.08);
+}
+body.rz-admin .compact-card { padding: 14px; }
+body.rz-admin .adm-pane { gap: 12px; }
+body.rz-admin .compact-head { border-bottom-color: rgba(150, 150, 255, .17); }
+body.rz-ideas .ideas-filter-btn.active {
+  background: linear-gradient(135deg, rgba(137, 116, 255, .3), rgba(68, 105, 207, .25));
+  border-color: rgba(174, 164, 255, .42);
+  color: #f0edff;
+}
+
+/* Responsive polish */
+@media (min-width: 600px) {
+  body.redesign-inner { padding-left: 20px; padding-right: 20px; }
+  body.redesign-inner .app { max-width: 500px; }
+}
+@media (max-width: 360px) {
+  body.redesign-inner .section-card { padding: 12px; border-radius: 18px; }
+  body.redesign-inner .card-head h2 { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.redesign-inner *,
+  body.redesign-inner *::before,
+  body.redesign-inner *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+
+/* ===== Reference-led winter redesign: profile / bonuses / cases / admin ===== */
+body.rz-profile .profile-identity-hero {
+  min-height: 214px;
+  padding: 22px 18px 17px;
+  background:
+    radial-gradient(ellipse at 86% 30%, rgba(119,103,255,.34), transparent 34%),
+    radial-gradient(ellipse at 12% 0%, rgba(51,157,255,.22), transparent 42%),
+    linear-gradient(125deg,#151b50 0%,#20185b 48%,#101b48 100%);
+  border-color: rgba(130,155,255,.48);
+}
+body.rz-profile .profile-identity-hero::after {
+  content: "🎁";
+  position: absolute;
+  right: 16px;
+  top: 28px;
+  font-size: clamp(68px,18vw,108px);
+  line-height: 1;
+  opacity: .94;
+  filter: drop-shadow(0 10px 20px rgba(104,89,255,.65));
+  transform: rotate(-9deg);
+  pointer-events: none;
+}
+body.rz-profile .profile-identity-hero .card-head {
+  position: relative;
+  z-index: 1;
+  min-height: 108px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 14px 0 0 118px;
+}
+body.rz-profile .profile-identity-hero .card-head::before {
+  content: "♛";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 55px;
+  color: #bdeaff;
+  text-shadow: 0 0 18px #3e9cff, 0 0 32px #8c7bff;
+  background: radial-gradient(circle at 35% 25%,#8bdcff 0%,#426ce0 38%,#171a66 72%);
+  border: 2px solid rgba(151,213,255,.72);
+  box-shadow: 0 0 28px rgba(66,142,255,.48), inset 0 0 18px rgba(255,255,255,.22);
+}
+body.rz-profile .profile-identity-hero #profUserName { font-size: 23px; }
+body.rz-profile .profile-identity-hero #profRoleTag { display: none; }
+body.rz-profile .profile-identity-hero .grid-2 {
+  position: relative;
+  z-index: 1;
+  gap: 10px;
+  margin-top: 12px;
+}
+body.rz-profile .profile-identity-hero .grid-2 .note-box {
+  min-height: 76px;
+  background: rgba(12,18,58,.68);
+  border: 1px solid rgba(153,168,255,.32);
+  backdrop-filter: blur(10px);
+}
+body.rz-profile .profile-identity-hero #profWagerBox {
+  margin-top: 10px;
+  background: rgba(12,18,58,.66);
+}
+body.rz-profile .profile-identity-hero + .section-card {
+  background:
+    radial-gradient(circle at 90% 50%,rgba(255,191,100,.18),transparent 30%),
+    linear-gradient(135deg,#171b50,#101638);
+}
+body.rz-profile .profile-identity-hero + .section-card .card-head::before {
+  content: "💡";
+  font-size: 28px;
+  margin-right: 7px;
+}
+
+/* Bonuses: wide editorial banners + compact secondary reward tiles */
+body.rz-bonuses .bonus-feature {
+  border-radius: 21px;
+  border-color: rgba(142,151,255,.34);
+  background: linear-gradient(120deg,rgba(33,38,103,.98),rgba(14,22,63,.98));
+}
+body.rz-bonuses .advent-feature {
+  min-height: 154px;
+  padding: 20px 18px;
+  background:
+    radial-gradient(circle at 83% 40%,rgba(92,161,255,.48),transparent 29%),
+    linear-gradient(112deg,#253a9a 0%,#29206e 55%,#111b50 100%);
+}
+body.rz-bonuses .advent-feature::after {
+  content: "🎄🎁";
+  position: absolute;
+  right: 10px;
+  bottom: 4px;
+  font-size: clamp(56px,15vw,86px);
+  filter: drop-shadow(0 8px 14px rgba(68,134,255,.7));
+  pointer-events: none;
+}
+body.rz-bonuses .advent-feature .card-head,
+body.rz-bonuses .advent-feature .btn-main { position: relative; z-index: 1; max-width: 62%; }
+body.rz-bonuses .advent-feature .card-head h2 { font-size: 20px; }
+body.rz-bonuses .advent-feature .btn-main { max-width: 64%; min-height: 40px; }
+body.rz-bonuses .scratch-feature {
+  min-height: 145px;
+  background:
+    radial-gradient(circle at 82% 50%,rgba(69,145,255,.38),transparent 32%),
+    linear-gradient(120deg,#1d2b7c,#19165b 60%,#11183f);
+}
+body.rz-bonuses .scratch-feature .ticket-preview-card {
+  background: transparent;
+  border: 0;
+  padding: 4px 0 0;
+  box-shadow: none;
+}
+body.rz-bonuses .scratch-feature .ticket-preview-card::after {
+  content: "🎟️";
+  position: absolute;
+  right: 6px;
+  top: 14px;
+  font-size: clamp(58px,16vw,88px);
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 8px 14px rgba(60,139,255,.7));
+  pointer-events: none;
+}
+body.rz-bonuses .scratch-feature .ticket-preview-top,
+body.rz-bonuses .scratch-feature #openScratchModalBtn { position: relative; z-index: 1; max-width: 65%; }
+body.rz-bonuses .scratch-feature .ticket-icon-badge { display:none; }
+body.rz-bonuses .scratch-feature #cardTicketTitle { font-size: 18px !important; }
+body.rz-bonuses .freebet-feature,
+body.rz-bonuses .badges-feature {
+  min-height: 108px;
+  background: linear-gradient(135deg,rgba(34,39,100,.98),rgba(17,24,64,.98));
+}
+body.rz-bonuses .promo-feature {
+  background: linear-gradient(110deg,rgba(50,35,125,.98),rgba(21,27,73,.98));
+}
+body.rz-bonuses .promo-feature #promoActivateBtn { margin-top: 9px; }
+
+/* Cases: seasonal hero and featured daily chest, while preserving all case links */
+body.rz-cases .cases-season-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 126px;
+  padding: 20px 18px;
+  margin: 8px 0 14px;
+  border-radius: 21px;
+  border: 1px solid rgba(124,166,255,.45);
+  background:
+    radial-gradient(circle at 82% 48%,rgba(57,157,255,.48),transparent 29%),
+    linear-gradient(115deg,#183d91 0%,#24206e 56%,#101a4c 100%);
+  box-shadow: 0 13px 30px rgba(25,62,165,.23),inset 0 1px rgba(255,255,255,.14);
+}
+body.rz-cases .cases-season-copy { position:relative; z-index:1; max-width:68%; }
+body.rz-cases .cases-season-kicker { color:#b9dfff; font-size:10px; font-weight:900; letter-spacing:.13em; }
+body.rz-cases .cases-season-title { color:#fff; font-size:21px; font-weight:950; margin:5px 0; }
+body.rz-cases .cases-season-sub { color:#d0d9ff; font-size:12px; line-height:1.35; }
+body.rz-cases .cases-season-art {
+  position:absolute; right:22px; top:12px; font-size:82px;
+  filter:drop-shadow(0 8px 18px rgba(82,154,255,.7));
+}
+body.rz-cases .cases-grid-2 { gap:12px; }
+body.rz-cases .case-card-link {
+  min-height: 180px;
+  padding: 12px;
+  background:
+    radial-gradient(circle at 50% 38%,rgba(63,142,255,.25),transparent 50%),
+    linear-gradient(145deg,#17275f,#10163f);
+  border-color:rgba(119,157,255,.36);
+  box-shadow:0 10px 24px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.1);
+}
+body.rz-cases .case-card-link:first-child {
+  grid-column:1 / -1;
+  min-height: 142px;
+  display:grid;
+  grid-template-columns: minmax(0,1fr) 42%;
+  grid-template-rows:auto 1fr auto;
+  align-items:center;
+  padding:14px 16px;
+  background:
+    radial-gradient(circle at 78% 45%,rgba(71,164,255,.55),transparent 32%),
+    linear-gradient(115deg,#19428f,#242078 65%,#111b4d);
+}
+body.rz-cases .case-card-link:first-child .case-art {
+  grid-column:2; grid-row:1 / 4; width:100%; height:112px; margin:0;
+}
+body.rz-cases .case-card-link:first-child .case-name,
+body.rz-cases .case-card-link:first-child .case-limit-line,
+body.rz-cases .case-card-link:first-child .case-btn-pill { grid-column:1; }
+body.rz-cases .case-card-link .case-art { height:104px; }
+body.rz-cases .case-card-link .case-art img { max-height:100%; object-fit:contain; filter:drop-shadow(0 8px 12px rgba(61,137,255,.4)); }
+body.rz-cases .case-card-link .case-name { font-size:15px; font-weight:900; }
+body.rz-cases .case-card-link .case-btn-pill { border-radius:999px; background:linear-gradient(110deg,#8c68ff,#3d9bff); }
+
+/* Admin control center: grouped 2-column dashboard, retaining original tab controls */
+body.rz-admin .adm-tabs-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+body.rz-admin .adm-tab-btn { min-height:43px; font-size:11px; }
+body.rz-admin .adm-pane.active {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  gap:10px;
+}
+body.rz-admin .adm-pane > .compact-card {
+  min-width:0;
+  padding:12px;
+  border-radius:18px;
+  background:
+    radial-gradient(circle at 90% 0%,rgba(94,117,255,.17),transparent 42%),
+    linear-gradient(145deg,#1b2058,#101638);
+}
+body.rz-admin .compact-head { align-items:flex-start; }
+body.rz-admin .compact-head h3 { font-size:13px; line-height:1.25; }
+body.rz-admin .adm-pane .field-input { min-width:0; font-size:11px; padding:9px 8px; }
+body.rz-admin .adm-pane .grid-2 { gap:6px; }
+body.rz-admin .adm-pane .btn-sm-act { min-width:0; padding:8px 6px; font-size:10px; line-height:1.2; }
+body.rz-admin .adm-pane > .compact-card:nth-child(n+5) { grid-column:1 / -1; }
+body.rz-admin .adm-pane > .compact-card:has(textarea),
+body.rz-admin .adm-pane > .compact-card:has(.items-stack),
+body.rz-admin .adm-pane > .compact-card:has(table) { grid-column:1 / -1; }
+body.rz-admin .adm-pane > .compact-card:has(.items-stack) { min-height:110px; }
+body.rz-admin .adm-pane .compact-row { gap:8px; }
+body.rz-admin .adm-pane .compact-row .row-title { font-size:11px; }
+body.rz-admin .adm-pane .compact-row .row-sub { font-size:10px; }
+
+@media (max-width:380px) {
+  body.rz-profile .profile-identity-hero .card-head { padding-left:94px; }
+  body.rz-profile .profile-identity-hero .card-head::before { width:78px;height:78px;font-size:44px; }
+  body.rz-profile .profile-identity-hero::after { font-size:60px;right:5px; }
+  body.rz-admin .adm-pane.active { grid-template-columns:1fr; }
+  body.rz-admin .adm-pane > .compact-card:nth-child(n) { grid-column:1; }
+}
+
+
+/* ===== Inner pages: use the exact winter background layer from the homepage ===== */
+body.redesign-inner {
+  background:
+    linear-gradient(rgba(9, 7, 17, .80), rgba(9, 7, 17, .93)),
+    url("winter_event_bg.webp") center top / cover fixed no-repeat,
+    var(--bg) !important;
+  background-attachment: fixed;
+}

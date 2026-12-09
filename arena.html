@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>GiftezUp — Арена</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="assets/styles.css?v=20261209-arena-v4" />
+<style>
+.arena-wrap{display:flex;flex-direction:column;gap:12px}
+.arena-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.arena-state{padding:7px 11px;border-radius:999px;background:rgba(56,189,248,.12);border:1px solid rgba(125,211,252,.25);font-size:11px;font-weight:900;color:#bae6fd}
+.arena-board-shell{padding:10px;border-radius:22px;background:linear-gradient(180deg,rgba(17,29,53,.96),rgba(7,13,26,.98));border:1px solid rgba(148,197,255,.28);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.arena-board{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:19px;border:1px solid rgba(191,219,254,.5);background:#102747}
+#arenaCanvas{display:block;width:100%;height:100%}
+.arena-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.arena-stat{padding:10px;border-radius:14px;background:rgba(10,18,34,.88);border:1px solid rgba(148,197,255,.18);text-align:center}
+.arena-stat small{display:block;color:#9fb3d1;font-size:10px;font-weight:800}
+.arena-stat b{display:block;color:#fff;font-size:18px;margin-top:3px;font-weight:950}
+.arena-betbox{padding:12px;border-radius:17px;background:rgba(10,18,34,.9);border:1px solid rgba(148,197,255,.2);display:flex;flex-direction:column;gap:9px}
+.arena-inputrow{display:flex;gap:8px}
+.arena-inputrow input{flex:1;min-width:0;height:44px;border-radius:12px;background:#060b16;border:1px solid rgba(125,211,252,.28);padding:0 12px;color:#fff;font-size:17px;font-weight:900;outline:none}
+.arena-betbtn{height:44px;padding:0 17px;border:0;border-radius:12px;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff;font-weight:900;font-size:14px}
+.arena-betbtn:disabled{opacity:.42}
+.arena-note{font-size:11px;color:#9fb3d1;line-height:1.4}
+.arena-players{display:flex;flex-direction:column;gap:7px}
+.arena-player{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 10px;border-radius:13px;background:rgba(10,18,34,.82);border:1px solid rgba(148,197,255,.16)}
+.arena-player.me{border-color:rgba(56,189,248,.85);box-shadow:inset 0 0 0 1px rgba(56,189,248,.2),0 0 16px rgba(56,189,248,.1)}
+.arena-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;border:2px solid rgba(255,255,255,.7);font-size:12px}
+.arena-player-name{font-size:12px;font-weight:900;color:#f1f5f9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arena-player-sub{font-size:10px;color:#9fb3d1;margin-top:2px}
+.arena-player-right{text-align:right;font-size:12px;font-weight:900;color:#fff}
+.arena-player-right small{display:block;color:#7dd3fc;font-size:11px;margin-top:2px}
+.arena-section-title{font-size:13px;font-weight:950;color:#e5efff}
+.arena-winner{padding:12px;border-radius:14px;text-align:center;background:rgba(34,197,94,.1);border:1px solid rgba(74,222,128,.35);font-size:13px;font-weight:900;color:#bbf7d0}
+ 
+.arena-title-row{display:flex;align-items:center;gap:8px}
+.arena-help-btn{width:25px;height:25px;flex:0 0 25px;border-radius:50%;border:1px solid rgba(125,211,252,.55);background:rgba(56,189,248,.12);color:#dff5ff;font-size:15px;line-height:1;font-weight:950;display:grid;place-items:center;padding:0;cursor:pointer}
+.arena-help-btn:active{transform:scale(.94)}
+.arena-help-backdrop{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.78);backdrop-filter:blur(7px)}
+.arena-help-backdrop.is-open{display:flex}
+.arena-help-dialog{width:min(100%,420px);max-height:min(82vh,680px);overflow:auto;padding:18px;border-radius:22px;background:linear-gradient(180deg,#17233d,#0b1224);border:1px solid rgba(148,197,255,.32);box-shadow:0 24px 70px rgba(0,0,0,.55);color:#f8fafc}
+.arena-help-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.arena-help-head h2{margin:0;font-size:19px;font-weight:950}
+.arena-help-close{width:30px;height:30px;border:0;border-radius:50%;background:rgba(148,163,184,.16);color:#e2e8f0;font-size:20px;cursor:pointer}
+.arena-help-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:9px;color:#dbeafe;font-size:13px;line-height:1.45}
+.arena-help-extra{margin-top:14px;padding:11px 12px;border-radius:13px;background:rgba(56,189,248,.09);border:1px solid rgba(125,211,252,.2);color:#cbdcf5;font-size:12px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app">
+ <div id="headerMount"></div>
+ <div class="sec-row fade-in"><a class="btn-mini-refresh" href="index.html">&lt; Назад</a><span class="pill-ice">🏒 ПРОТИВ ИГРОКОВ</span></div>
+ <div class="arena-wrap fade-in">
+  <div class="arena-head"><div><div class="arena-title-row"><div style="font-size:21px;font-weight:950;color:#fff">Арена</div><button class="arena-help-btn" id="arenaHelpOpen" type="button" aria-label="Как работает Арена?" title="Справка">?</button></div><div class="arena-note">Хоккейная рулетка · победитель забирает банк</div></div><div class="arena-state" id="arenaStatus">Подключение...</div></div>
+  <div class="arena-board-shell"><div class="arena-board"><canvas id="arenaCanvas" width="720" height="720"></canvas></div></div>
+  <div class="arena-stats">
+   <div class="arena-stat"><small>БАНК РАУНДА</small><b id="arenaPot">0 ★</b></div>
+   <div class="arena-stat"><small>МОЙ БАЛАНС</small><b id="arenaBalance">— ★</b></div>
+  </div>
+  <div class="arena-betbox">
+   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:13px">Твоя ставка</b><span class="arena-note" id="arenaMyBet">Пока не участвуешь</span></div>
+   <div class="arena-inputrow"><input id="arenaAmount" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Сумма ставки в звёздах"><button class="arena-betbtn" id="arenaBetBtn">Поставить</button></div>
+   <div class="arena-note" id="arenaHint">Минимальная ставка — 1 ★. После входа можно увеличивать ставку до закрытия приёма.</div>
+  </div>
+  <div class="arena-section-title">Участники <span id="arenaPlayersCount" style="color:#7dd3fc">0</span></div>
+  <div class="arena-players" id="arenaPlayers"><div class="arena-note">Ожидаем игроков...</div></div>
+  <div id="arenaWinner"></div>
+ </div>
+</div>
+<div class="arena-help-backdrop" id="arenaHelpModal" aria-hidden="true">
+ <section class="arena-help-dialog" role="dialog" aria-modal="true" aria-labelledby="arenaHelpTitle">
+  <div class="arena-help-head"><h2 id="arenaHelpTitle">Как это работает?</h2><button class="arena-help-close" id="arenaHelpClose" type="button" aria-label="Закрыть">×</button></div>
+  <ol class="arena-help-list">
+   <li>Дождись минимум двух игроков.</li>
+   <li>Ставь от 1 звезды.</li>
+   <li>Увеличивай ставку кнопкой «Поставить ещё».</li>
+   <li>Чем больше ставка, тем выше твой шанс.</li>
+   <li>После отсчёта ставки закрываются.</li>
+   <li>Шайба определяет победителя.</li>
+   <li>Победитель забирает весь банк.</li>
+  </ol>
+  <div class="arena-help-extra">Твой выделенный сектор и аватарка показывают твоё место на игровом поле. За текущей игрой можно наблюдать и без участия — просто смотри, как определяется победитель.</div>
+ </section>
+</div>
+<script src="assets/app.js?v=20261209-arena-v4"></script>
+<script>
+(() => {
+ const tg=window.Telegram?.WebApp;
+ if(tg) tg.ready();
+ let initData=tg?.initData||"";
+ let latest=null, busy=false, lastRound=0, puck={x:.5,y:.5};
+ const canvas=document.getElementById("arenaCanvas"),ctx=canvas.getContext("2d");
+ const colors=["#38bdf8","#34d399","#fb7185","#fbbf24","#a78bfa","#22d3ee","#f97316","#e879f9","#84cc16","#60a5fa","#f472b6","#2dd4bf"];
+ const $=id=>document.getElementById(id);
+ const helpModal=$("arenaHelpModal");
+ function closeHelp(){helpModal.classList.remove("is-open");helpModal.setAttribute("aria-hidden","true")}
+ $("arenaHelpOpen").addEventListener("click",()=>{helpModal.classList.add("is-open");helpModal.setAttribute("aria-hidden","false");$("arenaHelpClose").focus()});
+ $("arenaHelpClose").addEventListener("click",closeHelp);
+ helpModal.addEventListener("click",e=>{if(e.target===helpModal)closeHelp()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeHelp()});
+ function colorFor(id){const ix=(latest?.players||[]).findIndex(p=>String(p.user_id)===String(id));const n=ix>=0?ix:Math.abs(Number(id)||0);return `hsl(${(n*137.508)%360} 76% 58%)`}
+ function initials(name){return (name||"Игрок").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()}
+ function draw(){
+  const W=720,H=720,cx=360,cy=360,R=350;
+  ctx.clearRect(0,0,W,H);
+  ctx.save();ctx.beginPath();ctx.roundRect(5,5,710,710,38);ctx.clip();
+  const bg=ctx.createLinearGradient(0,0,720,720);bg.addColorStop(0,"#153d68");bg.addColorStop(1,"#08182e");ctx.fillStyle=bg;ctx.fillRect(0,0,720,720);
+  // soft winter rink lines
+  ctx.strokeStyle="rgba(190,225,255,.12)";ctx.lineWidth=2;
+  for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(cx,cy,90+i*58,0,Math.PI*2);ctx.stroke()}
+  const players=latest?.players||[];
+  const total=players.reduce((a,p)=>a+p.amount,0);
+  if(players.length){
+   const rotation=((Number(latest.round_id)*.61803398875)%1)*Math.PI*2;
+   let a=rotation;
+   players.forEach(p=>{
+    const span=total?Math.PI*2*p.amount/total:Math.PI*2/players.length;
+    const b=a+span, col=colorFor(p.user_id), mid=(a+b)/2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a,b);ctx.closePath();
+    ctx.fillStyle=col;ctx.globalAlpha=.58;ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle=String(p.user_id)===String(latest.my_uid)?"#e0f2fe":"rgba(220,240,255,.72)";
+    ctx.lineWidth=String(p.user_id)===String(latest.my_uid)?7:3;ctx.stroke();
+    const rr=span<.32?205:225, ax=cx+Math.cos(mid)*rr, ay=cy+Math.sin(mid)*rr;
+    ctx.beginPath();ctx.arc(ax,ay,31,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+    ctx.lineWidth=String(p.user_id)===String(latest.my_uid)?6:3;ctx.strokeStyle=String(p.user_id)===String(latest.my_uid)?"#fff":"rgba(255,255,255,.9)";ctx.stroke();
+    ctx.fillStyle="#071426";ctx.font="900 19px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(initials(p.name),ax,ay);
+    if(span>.24){ctx.fillStyle="#fff";ctx.font="900 19px system-ui";ctx.shadowColor="#000";ctx.shadowBlur=5;ctx.fillText(Math.round(p.chance)+"%",cx+Math.cos(mid)*125,cy+Math.sin(mid)*125);ctx.shadowBlur=0}
+    a=b;
+   });
+  }else{
+   ctx.fillStyle="rgba(255,255,255,.75)";ctx.font="900 28px system-ui";ctx.textAlign="center";ctx.fillText("ЖДЁМ ИГРОКОВ",cx,cy);
+  }
+  // puck/ball, animated visually only; winner is server-selected
+  if(latest?.status==="rolling"||latest?.status==="result"){
+   const t=Date.now()/1000;
+   let px=puck.x,py=puck.y;
+   if(latest.status==="rolling"){px=.5+Math.sin(t*8.7)*.34;py=.5+Math.cos(t*11.3)*.34}
+   else {
+    const winner=players.find(p=>String(p.user_id)===String(latest.winner_uid));
+    if(winner){const idx=players.indexOf(winner), before=players.slice(0,idx).reduce((a,p)=>a+p.amount,0), mid=((before+winner.amount/2)/Math.max(1,total))*Math.PI*2+((Number(latest.round_id)*.61803398875)%1)*Math.PI*2;px=.5+Math.cos(mid)*.28;py=.5+Math.sin(mid)*.28}
+   }
+   const x=px*720,y=py*720;
+   ctx.beginPath();ctx.arc(x,y,24,0,Math.PI*2);ctx.fillStyle="#f8fafc";ctx.shadowColor="#020617";ctx.shadowBlur=16;ctx.fill();ctx.shadowBlur=0;
+   ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.fillStyle="#111827";ctx.fill();
+   ctx.fillStyle="#fff";ctx.font="900 10px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("●",x,y);
+  }
+  if(latest?.status==="locked"){
+   const left=Math.max(0,Math.ceil(latest.ends_at-latest.server_time));
+   ctx.fillStyle="rgba(2,6,23,.82)";ctx.beginPath();ctx.arc(cx,cy,76,0,Math.PI*2);ctx.fill();
+   ctx.lineWidth=8;ctx.strokeStyle="#fb7185";ctx.stroke();
+   ctx.fillStyle="#fff";ctx.font="900 78px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(left),cx,cy);
+  }
+  ctx.restore();
+ }
+ function render(){
+  if(!latest)return;
+  const st=latest.status, now=Date.now()/1000+(latest.server_time-Date.now()/1000);
+  const left=Math.max(0,Math.ceil(latest.ends_at-Date.now()/1000));
+  const labels={waiting:"Ожидание игроков",open:"Приём ставок · "+left+"с",locked:"Ставки закрыты · "+left+"с",rolling:"Шайба в игре",result:"Победитель определён"};
+  $("arenaStatus").textContent=labels[st]||"Арена";
+  $("arenaPot").textContent=latest.pot+" ★";$("arenaBalance").textContent=latest.balance+" ★";
+  $("arenaMyBet").textContent=latest.my_bet?`Твоя ставка: ${latest.my_bet} ★`:"Пока не участвуешь";
+  const canBet=(st==="waiting"||st==="open") && !busy;
+  $("arenaBetBtn").disabled=!canBet;
+  $("arenaBetBtn").textContent=latest.my_bet?"Поставить ещё":"Поставить";
+  $("arenaHint").textContent=st==="waiting"?"Если за 5 минут не найдётся второй игрок, присоединится бот GiftezUP со случайной ставкой.":st==="open"?`Можно входить и повышать ставку ещё ${left} сек.`:"Раунд уже запущен. Наблюдай за игрой — ставки закрыты.";
+  $("arenaPlayersCount").textContent="("+latest.players.length+")";
+  $("arenaPlayers").innerHTML=latest.players.length?latest.players.map(p=>`<div class="arena-player ${String(p.user_id)===String(latest.my_uid)?"me":""}"><div class="arena-avatar" style="background:${colorFor(p.user_id)}">${initials(p.name)}</div><div><div class="arena-player-name">${escapeHtml(p.name)} ${String(p.user_id)==="-1"?"· БОТ":String(p.user_id)===String(latest.my_uid)?"· ВЫ":""}</div><div class="arena-player-sub">${p.amount} ★ в банке</div></div><div class="arena-player-right">${p.amount} ★<small>${p.chance.toFixed(2)}% шанс</small></div></div>`).join(""):'<div class="arena-note">Пока участников нет. Сделай первую ставку и пригласи соперника.</div>';
+  $("arenaWinner").innerHTML=st==="result"?`<div class="arena-winner">🏆 Победитель: ${escapeHtml(latest.winner_name||"Игрок")} · ${latest.pot} ★</div>`:"";
+  draw();
+ }
+ function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+ async function request(path,data={}){
+  const r=await fetch(apiUrl(path),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData,...data})});
+  const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.message||"Ошибка запроса");return d;
+ }
+ async function refresh(){
+  try{latest=await request("/api/arena/state");render()}catch(e){$("arenaStatus").textContent=e.message}
+ }
+ $("arenaBetBtn").addEventListener("click",async()=>{
+  if(busy)return;const amount=Math.floor(Number($("arenaAmount").value));
+  if(!Number.isFinite(amount)||amount<1){toast("Минимальная ставка — 1 звезда");return}
+  busy=true;$("arenaBetBtn").disabled=true;
+  try{await request("/api/arena/bet",{amount});$("arenaAmount").value="1";await refresh();toast("Ставка принята")}
+  catch(e){toast(e.message);await refresh()}finally{busy=false;render()}
+ });
+ async function boot(){
+  try {
+   const visibilityResponse = await fetch(apiUrl("/api/arena/visibility"), {cache:"no-store"});
+   const visibility = await visibilityResponse.json();
+   if (!visibility || !visibility.visible) {
+    document.querySelector(".arena-wrap").innerHTML = '<div class="arena-note" style="padding:24px;text-align:center">Арена пока закрыта. Следите за обновлениями!</div>';
+    return;
+   }
+  } catch (e) {
+   document.querySelector(".arena-wrap").innerHTML = '<div class="arena-note" style="padding:24px;text-align:center">Не удалось проверить доступность Арены. Попробуйте позже.</div>';
+   return;
+  }
+  if(!initData){$("arenaStatus").textContent="Откройте игру через Telegram";return}
+  initGiftezPage("home",{onStateReady:()=>refresh()});
+  refresh();setInterval(refresh,650);
+  (function anim(){draw();requestAnimationFrame(anim)})();
+ }
+ boot();
+})();
+</script>
+</body>
+</html>

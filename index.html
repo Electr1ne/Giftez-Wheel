@@ -41,6 +41,18 @@
     .advent-banner-link.is-locked {
       opacity: 0.72;
     }
+    .home-game-arena {
+      background: #16834b;
+      border-color: rgba(74, 222, 128, .82);
+    }
+    .home-game-arena .home-game-art img {
+      object-fit: contain;
+      padding: 14px;
+      filter: drop-shadow(0 8px 13px rgba(0,0,0,.24));
+    }
+    .home-game-arena .home-game-shade {
+      background: linear-gradient(180deg, transparent 48%, rgba(3, 35, 20, .76));
+    }
   </style>
 </head>
 <body>
@@ -76,7 +88,7 @@
     <div id="gamesHubMount"></div>
   </div>
 
-  <script src="assets/app.js?v=20261209-wallet-modal-fix"></script>
+  <script src="assets/app.js?v=20261209-arena-v1"></script>
   <script>
     (function () {
       let appState = null;
@@ -372,13 +384,33 @@
             <div class="home-section-head">
               <div class="home-section-title"><span class="home-section-emoji">🏆</span><span>Против игроков</span></div>
             </div>
-            <div class="home-soon-card">
-              <div class="home-soon-icon">⚔️</div>
-              <div class="home-soon-copy"><b>Скоро появится</b><span>Соревнуйся с другими игроками</span></div>
-              <span class="home-soon-pill">Скоро</span>
+            <div class="home-feature-grid">
+              <a class="home-game-card home-game-arena" href="arena.html" aria-label="Арена">
+                <div class="home-game-art"><img src="./arena.png" alt="" /></div>
+                <div class="home-game-shade"></div>
+                <div class="home-game-name">Арена</div>
+              </a>
             </div>
           </section>
         `;
+      }
+
+      async function applyArenaVisibility() {
+        try {
+          const r = await fetch(apiUrl("/api/arena/visibility"), {
+            method: "POST", cache: "no-store", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({initData: window.Telegram?.WebApp?.initData || ""})
+          });
+          const d = await r.json();
+          const card = document.querySelector(".home-game-arena");
+          const section = card ? card.closest("section") : null;
+          if (section) section.style.display = d && d.visible ? "" : "none";
+        } catch (e) {
+          // Fail closed: пока статус публикации неизвестен, не показываем новую Арену.
+          const card = document.querySelector(".home-game-arena");
+          const section = card ? card.closest("section") : null;
+          if (section) section.style.display = "none";
+        }
       }
 
       const session = initGiftezPage("home", {
@@ -388,6 +420,7 @@
           renderDailyTimer();
           renderEventSection();
           renderGamesHub();
+          applyArenaVisibility();
         }
       });
 
@@ -398,6 +431,7 @@
       renderDailyTimer();
       renderEventSection();
       renderGamesHub();
+      applyArenaVisibility();
 
       setInterval(() => {
         renderDailyTimer();

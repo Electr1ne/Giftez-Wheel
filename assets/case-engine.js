@@ -440,7 +440,7 @@ function initDedicatedCasePage(caseId) {
 
     const isNothing = drop.drop_type === "nothing";
     const isStars = drop.drop_type === "stars";
-    const imgKey = isStars ? "bear" : (drop.gift_id || drop.icon || "nothing");
+    const imgKey = isStars ? "star" : (drop.gift_id || drop.icon || "nothing");
 
     document.getElementById("resModalImg").innerHTML = isStars
       ? `<span style="font-size:32px;font-weight:900;color:#fde047;">★</span>`
@@ -449,7 +449,7 @@ function initDedicatedCasePage(caseId) {
     document.getElementById("resModalTitle").textContent = isNothing ? "Ничего не выпало" : `Выпало: ${drop.label}`;
     document.getElementById("resModalDesc").textContent = isNothing
       ? "В этот раз пустой слот. Попробуй снова!"
-      : `На ваш баланс зачислено +${Number(drop.stars_amount || 0)} ★.`;
+      : `На ваш звёздный баланс зачислено +${Number(drop.stars_amount || 0)} ★.`;
 
     document.getElementById("resModalOk").onclick = () => modal.classList.remove("open");
     modal.classList.add("open");

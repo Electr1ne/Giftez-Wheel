@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GiftezUp — Админ-панель</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261209-violet-blue" />
+  <link rel="stylesheet" href="assets/styles.css?v=20261209-home-background-v3" />
   <style>
     .adm-tabs-grid {
       display: grid;
@@ -101,7 +101,7 @@
     }
   </style>
 </head>
-<body>
+<body class="redesign-inner rz-admin">
   <div class="app">
     <div id="headerMount"></div>
 
@@ -402,6 +402,53 @@
         <textarea class="broadcast-area" id="admBroadcastText" rows="2" placeholder="Сообщение всем пользователям бота..."></textarea>
         <button type="button" class="btn-main btn-sm-act" id="admBroadcastBtn">Отправить рассылку</button>
       </div>
+      <div class="compact-card" id="arenaReleaseCard">
+        <div class="compact-head">
+          <h3>Арена — публикация для игроков</h3>
+          <span class="pill-ice">RELEASE</span>
+        </div>
+        <div class="row-sub" id="arenaReleaseStatus">По умолчанию Арена скрыта от всех игроков.</div>
+        <div class="compact-row" id="arenaReleaseControls">
+          <button type="button" class="btn-soft btn-sm-act" id="arenaReleaseHide">Скрыть для всех</button>
+          <button type="button" class="btn-main btn-sm-act" id="arenaReleasePublish">Выкатить для всех</button>
+        </div>
+        <div class="compact-row" id="arenaReleaseAfterPublish" style="display:none">
+          <button type="button" class="btn-soft btn-sm-act" id="arenaReleaseHidePublish">Скрыть кнопку выкладки</button>
+          <button type="button" class="btn-ice-sm btn-sm-act" id="arenaReleasePermanent">Закрепить навсегда</button>
+        </div>
+        <div class="compact-row" id="arenaReleaseRestoreRow" style="display:none">
+          <button type="button" class="btn-soft btn-sm-act" id="arenaReleaseShowPublish">Вернуть кнопку выкладки</button>
+        </div>
+        <div class="row-sub">«Закрепить навсегда» — необратимо: Арена останется публичной, а кнопки скрытия и выкладки и управление публичным релизом исчезнут из админки.</div>
+      </div>
+      <div class="compact-card" id="arenaAdminVisibilityCard">
+        <div class="compact-head"><h3>Личный доступ администратора</h3><span class="pill-ice">ADMIN ONLY</span></div>
+        <div class="row-sub" id="arenaAdminVisibilityStatus">Отдельный доступ: включение здесь не показывает Арену обычным игрокам.</div>
+        <div class="compact-row">
+          <button type="button" class="btn-soft btn-sm-act" id="arenaAdminHide">Скрыть для админа</button>
+          <button type="button" class="btn-ice-sm btn-sm-act" id="arenaAdminShow">Показать админу</button>
+        </div>
+      </div>
+      <div class="compact-card" id="arenaBotSettingsCard">
+        <div class="compact-head">
+          <h3>Арена — управление ботом GiftezUP</h3>
+          <span class="pill-ice">ARENA BOT</span>
+        </div>
+        <div class="compact-row">
+          <div><div class="row-title">Автоматически подключать бота</div><div class="row-sub">Если реальный соперник не появился за заданное время</div></div>
+          <button type="button" class="btn-ice-sm btn-sm-act" id="arenaBotEnabled">ВКЛ</button>
+        </div>
+        <div class="grid-2">
+          <label class="row-sub">Ожидание, секунд<input type="number" min="30" max="3600" class="field-input field-sm" id="arenaBotWait" value="300" style="width:100%;margin-top:5px"></label>
+          <label class="row-sub">Шанс ставки выше, %<input type="number" min="0" max="100" class="field-input field-sm" id="arenaBotHigherChance" value="75" style="width:100%;margin-top:5px"></label>
+          <label class="row-sub">Максимальный множитель<input type="number" min="1" max="20" class="field-input field-sm" id="arenaBotMultiplier" value="3" style="width:100%;margin-top:5px"></label>
+          <label class="row-sub">Минимальная ставка, ★<input type="number" min="1" max="100000" class="field-input field-sm" id="arenaBotMinStake" value="1" style="width:100%;margin-top:5px"></label>
+          <label class="row-sub">Максимальная ставка, ★<input type="number" min="1" max="100000" class="field-input field-sm" id="arenaBotMaxStake" value="1000" style="width:100%;margin-top:5px"></label>
+        </div>
+        <div class="row-sub">Ставка бота виртуальная: она не списывается с баланса. При ставке игрока 1 ★ бот не может поставить меньше минимальной ставки.</div>
+        <button type="button" class="btn-main btn-sm-act" id="arenaBotSave">Сохранить настройки бота</button>
+        <div class="row-sub" id="arenaBotSaveStatus">Загрузка настроек...</div>
+      </div>
     </div>
   </div>
 
@@ -674,6 +721,89 @@
       syncModeLabels();
       loadRequests();
       loadPendingIdeasCount();
+      async function loadArenaReleaseSettings() {
+        const d = await adminPost("/api/admin/arena_release/get");
+        if (!d || !d.settings) return;
+        const c = d.settings;
+        const status = document.getElementById("arenaReleaseStatus");
+        const controls = document.getElementById("arenaReleaseControls");
+        const after = document.getElementById("arenaReleaseAfterPublish");
+        const restore = document.getElementById("arenaReleaseRestoreRow");
+        const adminStatus = document.getElementById("arenaAdminVisibilityStatus");
+        if (adminStatus) adminStatus.textContent = c.admin_hidden
+          ? "Арена скрыта именно для администратора. Для обычных игроков действует отдельный публичный статус."
+          : c.admin_visible && !c.visible
+            ? "Арена доступна только администраторам; обычные игроки её не видят."
+            : c.visible
+              ? "Арена доступна всем, включая администратора. Кнопка скрытия отключит её только для администраторов."
+              : "Арена скрыта для всех. Можно включить просмотр только для администратора.";
+        if (c.permanent) {
+          status.textContent = "Арена навсегда открыта для всех. Управление релизом удалено.";
+          document.getElementById("arenaReleaseCard").innerHTML = '<div class="compact-head"><h3>Арена — публикация для игроков</h3><span class="pill-ice">PERMANENT</span></div><div class="row-sub">Арена закреплена навсегда и доступна всем игрокам. Кнопки скрытия и выкладки отключены.</div>';
+          return;
+        }
+        status.textContent = c.visible ? "Арена открыта для всех игроков." : "Арена скрыта от всех игроков (режим по умолчанию).";
+        controls.style.display = c.visible ? "none" : "flex";
+        after.style.display = c.visible && !c.publish_button_hidden ? "flex" : "none";
+        restore.style.display = c.visible && c.publish_button_hidden ? "flex" : "none";
+      }
+      async function arenaReleaseAction(action, confirmText) {
+        if (confirmText && !confirm(confirmText)) return;
+        const d = await adminPost("/api/admin/arena_release/action", {action});
+        if (!d || !d.ok) { toast((d && d.message) || "Не удалось изменить публикацию"); return; }
+        toast(d.message || "Настройки публикации обновлены");
+        await loadArenaReleaseSettings();
+      }
+      document.getElementById("arenaReleaseHide").onclick = () => arenaReleaseAction("hide", "Скрыть Арену для всех игроков?");
+      document.getElementById("arenaReleasePublish").onclick = () => arenaReleaseAction("publish", "Выкатить Арену для всех игроков?");
+      document.getElementById("arenaReleaseHidePublish").onclick = () => arenaReleaseAction("hide_publish_button", "Скрыть кнопку выкладки из админки?");
+      document.getElementById("arenaReleaseShowPublish").onclick = () => arenaReleaseAction("show_publish_button");
+      document.getElementById("arenaReleasePermanent").onclick = () => arenaReleaseAction("permanent", "Закрепить Арену навсегда? Это действие необратимо: управление скрытием и выкладкой исчезнет.");
+      document.getElementById("arenaAdminShow").onclick = () => arenaReleaseAction("admin_show", "Показать Арену только администраторам?");
+      document.getElementById("arenaAdminHide").onclick = () => arenaReleaseAction("admin_hide", "Скрыть Арену и для администратора?");
+      loadArenaReleaseSettings();
+
+      let arenaBotEnabled = true;
+      function paintArenaBotEnabled() {
+        const btn = document.getElementById("arenaBotEnabled");
+        btn.textContent = arenaBotEnabled ? "ВКЛ" : "ВЫКЛ";
+        btn.className = arenaBotEnabled ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+      }
+      async function loadArenaBotSettings() {
+        const d = await adminPost("/api/admin/arena_bot/get");
+        if (!d || !d.settings) return;
+        const c = d.settings;
+        arenaBotEnabled = Boolean(c.enabled);
+        document.getElementById("arenaBotWait").value = c.wait_seconds;
+        document.getElementById("arenaBotHigherChance").value = c.higher_chance;
+        document.getElementById("arenaBotMultiplier").value = c.max_multiplier;
+        document.getElementById("arenaBotMinStake").value = c.min_stake;
+        document.getElementById("arenaBotMaxStake").value = c.max_stake;
+        document.getElementById("arenaBotSaveStatus").textContent = `Текущие настройки загружены · ожидание ${c.wait_seconds} сек.`;
+        paintArenaBotEnabled();
+      }
+      document.getElementById("arenaBotEnabled").onclick = () => { arenaBotEnabled = !arenaBotEnabled; paintArenaBotEnabled(); };
+      document.getElementById("arenaBotSave").onclick = async () => {
+        const btn = document.getElementById("arenaBotSave");
+        const payload = {
+          enabled: arenaBotEnabled,
+          wait_seconds: document.getElementById("arenaBotWait").value,
+          higher_chance: document.getElementById("arenaBotHigherChance").value,
+          max_multiplier: document.getElementById("arenaBotMultiplier").value,
+          min_stake: document.getElementById("arenaBotMinStake").value,
+          max_stake: document.getElementById("arenaBotMaxStake").value
+        };
+        if (Object.values(payload).slice(1).some(v => !Number.isFinite(Number(v)) || Number(v) < 0)) { toast("Проверь значения настроек бота"); return; }
+        btn.disabled = true;
+        const d = await adminPost("/api/admin/arena_bot/save", payload);
+        btn.disabled = false;
+        if (d && d.settings) {
+          document.getElementById("arenaBotSaveStatus").textContent = d.message;
+          toast(d.message || "Настройки сохранены");
+          await loadArenaBotSettings();
+        }
+      };
+      loadArenaBotSettings();
 
       const btnAdventUnlock = document.getElementById("btnAdventFutureUnlock");
       let adventFutureEnabled = false;
