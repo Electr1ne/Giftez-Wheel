@@ -239,17 +239,22 @@
         const userName = u?.first_name || "Игрок";
         document.getElementById("profUserName").textContent = userName;
         const avatar = document.getElementById("profAvatar");
-        const photoUrl = String(u?.photo_url || "").trim();
-        avatar.textContent = Array.from(userName.trim())[0]?.toUpperCase() || "И";
-        if (photoUrl) {
+        const initial = Array.from(userName.trim())[0]?.toUpperCase() || "И";
+        const userId = Number(u?.id || 0);
+        const hue = userId ? (userId * 47) % 360 : 214;
+        const showInitial = () => {
+          avatar.replaceChildren(document.createTextNode(initial));
+          avatar.style.background = `linear-gradient(135deg,hsl(${hue} 78% 58%),hsl(${(hue + 42) % 360} 78% 36%))`;
+        };
+        showInitial();
+        if (userId > 0) {
           const img = document.createElement("img");
-          img.src = photoUrl;
+          img.src = `/api/avatar/${encodeURIComponent(userId)}`;
           img.alt = "Аватар";
-          img.referrerPolicy = "no-referrer";
-          img.onerror = () => { avatar.textContent = Array.from(userName.trim())[0]?.toUpperCase() || "И"; };
+          img.loading = "eager";
+          img.onerror = showInitial;
+          img.onload = () => { avatar.style.background = "transparent"; };
           avatar.replaceChildren(img);
-        } else {
-          avatar.replaceChildren(document.createTextNode(Array.from(userName.trim())[0]?.toUpperCase() || "И"));
         }
         document.getElementById("profUserHandle").textContent = u?.username ? `@${u.username} · ID ${u.id}` : "Telegram Mini App";
         if (appState) {
