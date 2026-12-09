@@ -104,6 +104,91 @@
       color: #e2e8f0;
       line-height: 1.38;
     }
+
+    /* Profile hero layout fix: keep avatar, identity and wallet blocks in normal flow. */
+    body.rz-profile .profile-identity-hero {
+      min-height: 0 !important;
+      height: auto !important;
+      overflow: hidden;
+      gap: 14px;
+      padding: 18px !important;
+    }
+    body.rz-profile .profile-identity-hero::before,
+    body.rz-profile .profile-identity-hero::after,
+    body.rz-profile .profile-identity-hero .card-head::before {
+      content: none !important;
+      display: none !important;
+    }
+    body.rz-profile .profile-identity-hero .card-head {
+      display: flex !important;
+      position: relative;
+      z-index: 1;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 12px;
+      width: 100%;
+    }
+    body.rz-profile .profile-identity-hero .card-head > div:first-child {
+      display: flex;
+      align-items: center;
+      flex: 1 1 auto;
+      min-width: 0;
+      gap: 12px;
+    }
+    body.rz-profile .profile-identity-hero #profAvatar {
+      width: 68px;
+      height: 68px;
+      flex: 0 0 68px;
+      font-size: 26px;
+    }
+    body.rz-profile .profile-identity-hero #profUserName {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      font-size: clamp(16px, 4.5vw, 21px) !important;
+      line-height: 1.2;
+    }
+    body.rz-profile .profile-identity-hero #profBadgesRow { flex-wrap: wrap; min-width: 0; }
+    body.rz-profile .profile-identity-hero #profUserHandle {
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+    }
+    body.rz-profile .profile-identity-hero .grid-2 {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      gap: 10px;
+      margin: 0 !important;
+    }
+    body.rz-profile .profile-identity-hero .grid-2 .note-box {
+      box-sizing: border-box;
+      min-width: 0;
+      min-height: 76px;
+      overflow-wrap: anywhere;
+      padding: 11px !important;
+    }
+    body.rz-profile .profile-identity-hero #profWagerBox {
+      box-sizing: border-box;
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      min-width: 0;
+      margin: 0 !important;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 360px) {
+      body.rz-profile .profile-identity-hero { padding: 14px !important; }
+      body.rz-profile .profile-identity-hero #profAvatar {
+        width: 56px; height: 56px; flex-basis: 56px;
+      }
+      body.rz-profile .profile-identity-hero .grid-2 { gap: 7px; }
+      body.rz-profile .profile-identity-hero .grid-2 .note-box { padding: 9px !important; }
+    }
   </style>
 </head>
 <body class="redesign-inner rz-profile">
@@ -247,16 +332,21 @@
           avatar.style.background = `linear-gradient(135deg,hsl(${hue} 78% 58%),hsl(${(hue + 42) % 360} 78% 36%))`;
         };
         showInitial();
-        if (userId > 0) {
+        const avatarUrl = u?.photo_url || (userId > 0
+          ? apiUrl(`/api/avatar/${encodeURIComponent(userId)}`)
+          : "");
+        if (avatarUrl) {
           const img = document.createElement("img");
-          img.src = `/api/avatar/${encodeURIComponent(userId)}`;
+          img.src = avatarUrl + (avatarUrl.includes("?") ? "&" : "?") + "v=2";
           img.alt = "Аватар";
           img.loading = "eager";
+          img.referrerPolicy = "no-referrer";
           img.onerror = showInitial;
           img.onload = () => { avatar.style.background = "transparent"; };
           avatar.replaceChildren(img);
         }
-        document.getElementById("profUserHandle").textContent = u?.username ? `@${u.username} · ID ${u.id}` : "Telegram Mini App";
+        document.getElementById("profUserHandle").textContent =
+          `${u?.username ? `@${u.username} · ` : ""}ID ${u?.id || "—"}`;
         if (appState) {
           const total = Number(appState.stars_balance || 0);
           const wag = Number(appState.wager_left || 0);

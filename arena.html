@@ -11,7 +11,7 @@
 .arena-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .arena-state{padding:7px 11px;border-radius:999px;background:rgba(56,189,248,.12);border:1px solid rgba(125,211,252,.25);font-size:11px;font-weight:900;color:#bae6fd}
 .arena-board-shell{padding:10px;border-radius:22px;background:linear-gradient(180deg,rgba(17,29,53,.96),rgba(7,13,26,.98));border:1px solid rgba(148,197,255,.28);box-shadow:0 18px 40px rgba(0,0,0,.4)}
-.arena-board{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:19px;border:1px solid rgba(191,219,254,.5);background:#102747}
+.arena-board{width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:8px;border:1px solid rgba(191,219,254,.5);background:#102747}
 #arenaCanvas{display:block;width:100%;height:100%}
 .arena-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .arena-stat{padding:10px;border-radius:14px;background:rgba(10,18,34,.88);border:1px solid rgba(148,197,255,.18);text-align:center}
@@ -50,7 +50,7 @@
 <body>
 <div class="app">
  <div id="headerMount"></div>
- <div class="sec-row fade-in"><a class="btn-mini-refresh" href="index.html">&lt; Назад</a><span class="pill-ice" id="arenaSoonBadge" style="display:none">🏒 ПРОТИВ ИГРОКОВ · СКОРО</span></div>
+ <div class="sec-row fade-in"><a class="btn-mini-refresh" href="index.html">&lt; Назад</a><span class="pill-ice" id="arenaSoonBadge" style="display:none">🏒 СКОРО</span></div>
  <div class="arena-wrap fade-in">
   <div class="arena-head"><div><div class="arena-title-row"><div style="font-size:21px;font-weight:950;color:#fff">Арена</div><button class="arena-help-btn" id="arenaHelpOpen" type="button" aria-label="Как работает Арена?" title="Справка">?</button></div><div class="arena-note">Хоккейная рулетка · режим против игроков · победитель забирает банк</div></div><div class="arena-state" id="arenaStatus">Подключение...</div></div>
   <div class="arena-board-shell"><div class="arena-board"><canvas id="arenaCanvas" width="720" height="720"></canvas></div></div>
@@ -89,7 +89,7 @@
  const tg=window.Telegram?.WebApp;
  if(tg) tg.ready();
  let initData=tg?.initData||"";
- let latest=null, busy=false, lastRound=0, puck={x:.5,y:.5};
+ let latest=null, busy=false, lastRound=0, puck={x:360,y:360,vx:5.8,vy:4.7,last:0,activeRound:null,stopped:false};
  const canvas=document.getElementById("arenaCanvas"),ctx=canvas.getContext("2d");
  const colors=["#38bdf8","#34d399","#fb7185","#fbbf24","#a78bfa","#22d3ee","#f97316","#e879f9","#84cc16","#60a5fa","#f472b6","#2dd4bf"];
  const avatarImages=new Map();
@@ -101,7 +101,7 @@
    avatarImages.set(url,img);
    img.onload=()=>draw();
    img.onerror=()=>avatarImages.set(url,null);
-   img.src=url;
+   img.src=apiUrl(url);
   }
   return avatarImages.get(url);
  }
@@ -114,59 +114,79 @@
  function colorFor(id){const ix=(latest?.players||[]).findIndex(p=>String(p.user_id)===String(id));const n=ix>=0?ix:Math.abs(Number(id)||0);return `hsl(${(n*137.508)%360} 76% 58%)`}
  function initials(name){return (name||"Игрок").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()}
  function draw(){
-  const W=720,H=720,cx=360,cy=360,R=350;
-  ctx.clearRect(0,0,W,H);
-  ctx.save();ctx.beginPath();ctx.roundRect(5,5,710,710,38);ctx.clip();
+  const W=720,H=720,cx=360,cy=360,edge=12;
+  ctx.clearRect(0,0,W,H);ctx.save();
+  ctx.beginPath();ctx.rect(5,5,710,710);ctx.clip();
   const bg=ctx.createLinearGradient(0,0,720,720);bg.addColorStop(0,"#153d68");bg.addColorStop(1,"#08182e");ctx.fillStyle=bg;ctx.fillRect(0,0,720,720);
-  // soft winter rink lines
-  ctx.strokeStyle="rgba(190,225,255,.12)";ctx.lineWidth=2;
-  for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(cx,cy,90+i*58,0,Math.PI*2);ctx.stroke()}
-  const players=latest?.players||[];
-  const total=players.reduce((a,p)=>a+p.amount,0);
+  const players=latest?.players||[], total=players.reduce((n,p)=>n+Number(p.amount||0),0);
+  const rotation=((Number(latest?.round_id||0)*.61803398875)%1)*4;
+  // Square arena split into diagonal triangular/trapezoid sectors. Every sector reaches the outer square edge.
+  const perimeter=[[360,12],[708,12],[708,360],[708,708],[360,708],[12,708],[12,360],[12,12]];
   if(players.length){
-   const rotation=((Number(latest.round_id)*.61803398875)%1)*Math.PI*2;
-   let a=rotation;
-   players.forEach(p=>{
-    const span=total?Math.PI*2*p.amount/total:Math.PI*2/players.length;
-    const b=a+span, col=colorFor(p.user_id), mid=(a+b)/2;
-    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a,b);ctx.closePath();
-    ctx.fillStyle=col;ctx.globalAlpha=.58;ctx.fill();ctx.globalAlpha=1;
-    ctx.strokeStyle=String(p.user_id)===String(latest.my_uid)?"#e0f2fe":"rgba(220,240,255,.72)";
-    ctx.lineWidth=String(p.user_id)===String(latest.my_uid)?7:3;ctx.stroke();
-    const rr=span<.32?205:225, ax=cx+Math.cos(mid)*rr, ay=cy+Math.sin(mid)*rr;
+   let cursor=0;
+   players.forEach((p,index)=>{
+    const fraction=total?Number(p.amount)/total:1/players.length;
+    const a=cursor, b=cursor+fraction*perimeter.length;cursor=b;
+    const pointAt=t=>{
+     const k=((t+rotation)%perimeter.length+perimeter.length)%perimeter.length;
+     const i=Math.floor(k),f=k-i,A=perimeter[i],B=perimeter[(i+1)%perimeter.length];
+     return [A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f];
+    };
+    const poly=[[cx,cy]];
+    for(let t=a;t<=b+.0001;t+=.08)poly.push(pointAt(t));
+    poly.push(pointAt(b));
+    const col=colorFor(p.user_id),isMe=String(p.user_id)===String(latest.my_uid);
+    ctx.beginPath();ctx.moveTo(poly[0][0],poly[0][1]);poly.slice(1).forEach(v=>ctx.lineTo(v[0],v[1]));ctx.closePath();
+    ctx.fillStyle=col;ctx.globalAlpha=.42;ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle=isMe?"#fff":"rgba(220,240,255,.82)";ctx.lineWidth=isMe?7:3;ctx.stroke();
+    const mid=(a+b)/2, pos=pointAt(mid), dx=pos[0]-cx,dy=pos[1]-cy,len=Math.hypot(dx,dy)||1;
+    const ax=cx+dx/len*150,ay=cy+dy/len*150;
     ctx.beginPath();ctx.arc(ax,ay,31,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
-    ctx.lineWidth=String(p.user_id)===String(latest.my_uid)?6:3;ctx.strokeStyle=String(p.user_id)===String(latest.my_uid)?"#fff":"rgba(255,255,255,.9)";ctx.stroke();
+    ctx.lineWidth=isMe?5:3;ctx.strokeStyle="#fff";ctx.stroke();
     const avatarImg=getAvatar(p.avatar);
     if(avatarImg?.complete&&avatarImg.naturalWidth){
-     ctx.save();ctx.beginPath();ctx.arc(ax,ay,29,0,Math.PI*2);ctx.clip();ctx.drawImage(avatarImg,ax-29,ay-29,58,58);ctx.restore();
-     ctx.beginPath();ctx.arc(ax,ay,29,0,Math.PI*2);ctx.lineWidth=2;ctx.strokeStyle="rgba(255,255,255,.9)";ctx.stroke();
+     ctx.save();ctx.beginPath();ctx.arc(ax,ay,28,0,Math.PI*2);ctx.clip();ctx.drawImage(avatarImg,ax-28,ay-28,56,56);ctx.restore();
     }else{
      ctx.fillStyle="#071426";ctx.font="900 19px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(initials(p.name),ax,ay);
     }
-    if(span>.24){ctx.fillStyle="#fff";ctx.font="900 19px system-ui";ctx.shadowColor="#000";ctx.shadowBlur=5;ctx.fillText(Math.round(p.chance)+"%",cx+Math.cos(mid)*125,cy+Math.sin(mid)*125);ctx.shadowBlur=0}
-    a=b;
+    if(isMe){
+     ctx.fillStyle="#071426";ctx.strokeStyle="#fff";ctx.lineWidth=1.5;
+     ctx.beginPath();ctx.roundRect(ax-23,ay+34,46,22,8);ctx.fill();ctx.stroke();
+     ctx.fillStyle="#fff";ctx.font="900 13px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ВЫ",ax,ay+45);
+    }
+    if(fraction>.12){ctx.fillStyle="#fff";ctx.font="900 18px system-ui";ctx.textAlign="center";ctx.shadowColor="#000";ctx.shadowBlur=5;ctx.fillText(Math.round(p.chance)+"%",cx+dx/len*82,cy+dy/len*82);ctx.shadowBlur=0}
    });
   }else{
    ctx.fillStyle="rgba(255,255,255,.75)";ctx.font="900 28px system-ui";ctx.textAlign="center";ctx.fillText("ЖДЁМ ИГРОКОВ",cx,cy);
   }
-  // puck/ball, animated visually only; winner is server-selected
+  // Puck physics: wall reflections, continuous movement and exponential deceleration.
   if(latest?.status==="rolling"||latest?.status==="result"){
-   const t=Date.now()/1000;
-   let px=puck.x,py=puck.y;
-   if(latest.status==="rolling"){px=.5+Math.sin(t*8.7)*.34;py=.5+Math.cos(t*11.3)*.34}
-   else {
+   const now=performance.now(),dt=puck.last?Math.min(.04,(now-puck.last)/1000):.016;puck.last=now;
+   if(puck.activeRound!==latest.round_id){puck.activeRound=latest.round_id;puck.x=360;puck.y=360;puck.vx=520;puck.vy=390;puck.stopped=false}
+   if(latest.status==="rolling"){
+    puck.vx*=Math.pow(.996,dt*60);puck.vy*=Math.pow(.996,dt*60);
+    puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;
+    if(puck.x<34||puck.x>686){puck.x=Math.max(34,Math.min(686,puck.x));puck.vx*=-.94}
+    if(puck.y<34||puck.y>686){puck.y=Math.max(34,Math.min(686,puck.y));puck.vy*=-.94}
+   }else{
     const winner=players.find(p=>String(p.user_id)===String(latest.winner_uid));
-    if(winner){const idx=players.indexOf(winner), before=players.slice(0,idx).reduce((a,p)=>a+p.amount,0), mid=((before+winner.amount/2)/Math.max(1,total))*Math.PI*2+((Number(latest.round_id)*.61803398875)%1)*Math.PI*2;px=.5+Math.cos(mid)*.28;py=.5+Math.sin(mid)*.28}
+    if(winner&&!puck.stopped){
+     const idx=players.indexOf(winner),before=players.slice(0,idx).reduce((n,p)=>n+p.amount,0);
+     const mid=((before+winner.amount/2)/Math.max(1,total))*perimeter.length+rotation;
+     const k=((mid%perimeter.length)+perimeter.length)%perimeter.length,i=Math.floor(k),f=k-i,A=perimeter[i],B=perimeter[(i+1)%perimeter.length];
+     const tx=cx+(A[0]+(B[0]-A[0])*f-cx)*.58,ty=cy+(A[1]+(B[1]-A[1])*f-cy)*.58;
+     const ease=1-Math.exp(-dt*1.25);puck.x+=(tx-puck.x)*ease;puck.y+=(ty-puck.y)*ease;
+     if(Math.hypot(tx-puck.x,ty-puck.y)<.8){puck.x=tx;puck.y=ty;puck.stopped=true}
+    }else{puck.vx*=.9;puck.vy*=.9}
    }
-   const x=px*720,y=py*720;
-   ctx.beginPath();ctx.arc(x,y,24,0,Math.PI*2);ctx.fillStyle="#f8fafc";ctx.shadowColor="#020617";ctx.shadowBlur=16;ctx.fill();ctx.shadowBlur=0;
-   ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.fillStyle="#111827";ctx.fill();
-   ctx.fillStyle="#fff";ctx.font="900 10px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("●",x,y);
-  }
+   ctx.beginPath();ctx.arc(puck.x,puck.y,22,0,Math.PI*2);ctx.fillStyle="#f8fafc";ctx.shadowColor="#020617";ctx.shadowBlur=16;ctx.fill();ctx.shadowBlur=0;
+   ctx.beginPath();ctx.arc(puck.x,puck.y,16,0,Math.PI*2);ctx.fillStyle="#111827";ctx.fill();
+   ctx.fillStyle="#fff";ctx.font="900 10px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("●",puck.x,puck.y);
+  }else{puck.last=0;puck.activeRound=null;puck.stopped=false}
   if(latest?.status==="locked"){
    const left=Math.max(0,Math.ceil(latest.ends_at-latest.server_time));
-   ctx.fillStyle="rgba(2,6,23,.82)";ctx.beginPath();ctx.arc(cx,cy,76,0,Math.PI*2);ctx.fill();
-   ctx.lineWidth=8;ctx.strokeStyle="#fb7185";ctx.stroke();
+   ctx.fillStyle="rgba(2,6,23,.82)";ctx.beginPath();ctx.roundRect(284,284,152,152,22);ctx.fill();
+   ctx.lineWidth=8;ctx.strokeStyle="#fb7185";ctx.strokeRect(284,284,152,152);
    ctx.fillStyle="#fff";ctx.font="900 78px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(left),cx,cy);
   }
   ctx.restore();
@@ -184,7 +204,7 @@
   $("arenaBetBtn").textContent=latest.my_bet?"Поставить ещё":"Поставить";
   $("arenaHint").textContent=st==="waiting"?"Если за 5 минут не найдётся второй игрок, присоединится бот GiftezUP со случайной ставкой.":st==="open"?`Можно входить и повышать ставку ещё ${left} сек.`:"Раунд уже запущен. Наблюдай за игрой — ставки закрыты.";
   $("arenaPlayersCount").textContent="("+latest.players.length+")";
-  $("arenaPlayers").innerHTML=latest.players.length?latest.players.map(p=>`<div class="arena-player ${String(p.user_id)===String(latest.my_uid)?"me":""}"><div class="arena-avatar" style="background:${colorFor(p.user_id)}">${p.avatar?`<img src="${escapeHtml(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.textContent='${escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}'">`:escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}</div><div><div class="arena-player-name">${escapeHtml(p.name)} ${String(p.user_id)==="-1"?"· БОТ":String(p.user_id)===String(latest.my_uid)?"· ВЫ":""}</div><div class="arena-player-sub">${p.amount} ★ в банке</div></div><div class="arena-player-right">${p.amount} ★<small>${p.chance.toFixed(2)}% шанс</small></div></div>`).join(""):'<div class="arena-note">Пока участников нет. Сделай первую ставку и пригласи соперника.</div>';
+  $("arenaPlayers").innerHTML=latest.players.length?latest.players.map(p=>`<div class="arena-player ${String(p.user_id)===String(latest.my_uid)?"me":""}"><div class="arena-avatar" style="background:${colorFor(p.user_id)}">${p.avatar?`<img src="${escapeHtml(apiUrl(p.avatar))}" alt="" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.textContent='${escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}'">`:escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}</div><div><div class="arena-player-name">${escapeHtml(p.name)} ${String(p.user_id)==="-1"?"· БОТ":String(p.user_id)===String(latest.my_uid)?"· ВЫ":""}</div><div class="arena-player-sub">${p.amount} ★ в банке</div></div><div class="arena-player-right">${p.amount} ★<small>${p.chance.toFixed(2)}% шанс</small></div></div>`).join(""):'<div class="arena-note">Пока участников нет. Сделай первую ставку и пригласи соперника.</div>';
   $("arenaWinner").innerHTML=st==="result"?`<div class="arena-winner">🏆 Победитель: ${escapeHtml(latest.winner_name||"Игрок")} · ${latest.pot} ★</div>`:"";
   draw();
  }
@@ -212,7 +232,7 @@
    const visibility = await visibilityResponse.json();
    if (!visibility || !visibility.visible) {
     $("arenaSoonBadge").style.display = "inline-flex";
-    document.querySelector(".arena-wrap").innerHTML = '<div class="arena-head"><div><div class="arena-title-row"><div style="font-size:21px;font-weight:950;color:#fff">Арена</div></div><div class="arena-note">Хоккейная рулетка · режим против игроков · победитель забирает банк</div></div><div class="arena-state">Скоро</div></div><div class="arena-note" style="padding:24px;text-align:center">Арена пока закрыта. Следите за обновлениями!</div>';
+    document.querySelector(".arena-wrap").innerHTML = '<div class="arena-head"><div><div class="arena-title-row"><div style="font-size:21px;font-weight:950;color:#fff">Арена</div></div><div class="arena-note">Хоккейная рулетка · режим против игроков · победитель забирает банк</div></div><div class="arena-state">Скоро</div></div><div class="arena-note" style="padding:24px;text-align:center"><b style="display:block;font-size:18px;color:#fff;margin-bottom:7px">Против игроков — скоро</b>Арена готовится к запуску. Следите за обновлениями!</div>';
     return;
    }
    $("arenaSoonBadge").style.display = "none";
