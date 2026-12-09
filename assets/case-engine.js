@@ -31,6 +31,11 @@ function initDedicatedCasePage(caseId) {
       ? appState.cases
       : DEFAULT_CASES_LIST;
     caseCfg = list.find((c) => c.id === caseId) || DEFAULT_CASES_LIST.find((c) => c.id === caseId) || list[0];
+    // Ежедневный кейс всегда использует отдельный бесплатный endpoint,
+    // даже если серверный объект пришёл без is_daily или с устаревшим флагом.
+    if (caseCfg && String(caseId).toLowerCase() === "daily") {
+      caseCfg = { ...caseCfg, id: "daily", is_daily: true, price: 0, reroll_allowed: false };
+    }
     if (caseCfg && typeof caseCfg.reroll_price === "number") {
       currentRerollPrice = caseCfg.reroll_price;
     } else if (caseCfg && !caseCfg.is_daily) {
@@ -296,14 +301,16 @@ function initDedicatedCasePage(caseId) {
     document.title = `GiftezUp — ${caseCfg.name}`;
     document.getElementById("caseTitle").textContent = caseCfg.name;
 
-    const stdStage = document.getElementById("standardWheelStage");
+    // Dedicated pages can use a compact markup. Do not let an optional
+    // thin-ice/standard wrapper stop the rest of the case from rendering.
+    const stdStage = document.getElementById("standardWheelStage") || document.querySelector(".wheel-stage");
     const iceStage = document.getElementById("thinIceStage");
     if (isThinIceMode()) {
-      stdStage.style.display = "none";
-      iceStage.style.display = "flex";
+      if (stdStage) stdStage.style.display = "none";
+      if (iceStage) iceStage.style.display = "flex";
     } else {
-      stdStage.style.display = "block";
-      iceStage.style.display = "none";
+      if (stdStage) stdStage.style.display = "block";
+      if (iceStage) iceStage.style.display = "none";
     }
 
     const limitInfo = (caseCfg.availability === "limited" && typeof caseCfg.max_opens === "number")
