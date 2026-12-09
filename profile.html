@@ -7,6 +7,9 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="assets/styles.css?v=20261209-home-background-v3" />
   <style>
+    .prof-avatar{width:58px;height:58px;flex:0 0 58px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#2563eb,#0ea5e9);border:2px solid rgba(125,211,252,.55);box-shadow:0 5px 18px rgba(14,165,233,.2);color:#fff;font-size:23px;font-weight:950}
+    .prof-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+
     .idea-sheet {
       width: 100%;
       max-width: 420px;
@@ -109,7 +112,9 @@
 
     <div class="section-card fade-in profile-identity-hero">
       <div class="card-head">
-        <div>
+        <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+          <div id="profAvatar" class="prof-avatar" aria-label="Аватар пользователя">И</div>
+          <div style="min-width:0;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <h2 id="profUserName" style="margin:0;">Игрок</h2>
             <span id="profBadgesRow" style="display:inline-flex;align-items:center;gap:5px;"></span>
@@ -231,7 +236,21 @@
 
       function syncProfile() {
         const u = tg?.initDataUnsafe?.user;
-        document.getElementById("profUserName").textContent = u?.first_name || "Игрок";
+        const userName = u?.first_name || "Игрок";
+        document.getElementById("profUserName").textContent = userName;
+        const avatar = document.getElementById("profAvatar");
+        const photoUrl = String(u?.photo_url || "").trim();
+        avatar.textContent = Array.from(userName.trim())[0]?.toUpperCase() || "И";
+        if (photoUrl) {
+          const img = document.createElement("img");
+          img.src = photoUrl;
+          img.alt = "Аватар";
+          img.referrerPolicy = "no-referrer";
+          img.onerror = () => { avatar.textContent = Array.from(userName.trim())[0]?.toUpperCase() || "И"; };
+          avatar.replaceChildren(img);
+        } else {
+          avatar.replaceChildren(document.createTextNode(Array.from(userName.trim())[0]?.toUpperCase() || "И"));
+        }
         document.getElementById("profUserHandle").textContent = u?.username ? `@${u.username} · ID ${u.id}` : "Telegram Mini App";
         if (appState) {
           const total = Number(appState.stars_balance || 0);

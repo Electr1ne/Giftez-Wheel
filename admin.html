@@ -99,6 +99,27 @@
       font-size: 12px;
       padding: 0 10px;
     }
+    /* Компактная админка: меньше пустот, плотнее карточки и удобнее сетка. */
+    .rz-admin .app{gap:10px}
+    .rz-admin .adm-tabs-grid{position:sticky;top:6px;z-index:30;gap:4px;padding:4px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+    .rz-admin .adm-tab-btn{height:33px;min-height:33px;font-size:11px;border-radius:9px;padding:0 4px}
+    .rz-admin .compact-card{padding:11px!important;gap:7px!important;border-radius:14px}
+    .rz-admin .compact-head h3{font-size:13px}
+    .rz-admin .compact-row{padding:7px 8px;gap:7px;border-radius:10px}
+    .rz-admin .compact-row .row-title{font-size:12px}
+    .rz-admin .compact-row .row-sub{font-size:10px;line-height:1.35}
+    .rz-admin .field-sm{height:36px;min-height:36px;font-size:12px}
+    .rz-admin .btn-sm-act{height:33px;min-height:33px;font-size:11px;padding:0 8px;white-space:normal}
+    .rz-admin .adm-pane{gap:9px}
+    .rz-admin .grid-2{gap:7px}
+    .rz-admin .note-box{padding:9px 10px}
+    .rz-admin .compact-row>*{min-width:0}
+    @media(max-width:390px){
+      .rz-admin .adm-tabs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .rz-admin .adm-tab-btn{font-size:10px;gap:2px}
+      .rz-admin .compact-row{align-items:stretch;flex-wrap:wrap}
+      .rz-admin .compact-row>button,.rz-admin .compact-row>a{flex:1 1 125px}
+    }
   </style>
 </head>
 <body class="redesign-inner rz-admin">
