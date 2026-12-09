@@ -105,89 +105,174 @@
       line-height: 1.38;
     }
 
-    /* Profile hero layout fix: keep avatar, identity and wallet blocks in normal flow. */
+    /* Stable profile layout: explicit grid/flex flow, no decorative overlays. */
+    body.rz-profile {
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+    }
+    body.rz-profile .app {
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+      min-width: 0;
+    }
     body.rz-profile .profile-identity-hero {
+      min-width: 0;
       min-height: 0 !important;
       height: auto !important;
-      overflow: hidden;
+      padding: 16px !important;
       gap: 14px;
-      padding: 18px !important;
+      overflow: visible !important;
+      isolation: isolate;
     }
     body.rz-profile .profile-identity-hero::before,
     body.rz-profile .profile-identity-hero::after,
-    body.rz-profile .profile-identity-hero .card-head::before {
+    body.rz-profile .profile-identity-hero .card-head::before,
+    body.rz-profile .profile-identity-hero + .section-card .card-head::before {
       content: none !important;
       display: none !important;
     }
     body.rz-profile .profile-identity-hero .card-head {
-      display: flex !important;
-      position: relative;
-      z-index: 1;
+      display: grid !important;
+      grid-template-columns: 64px minmax(0, 1fr) auto;
+      align-items: center !important;
+      justify-content: initial !important;
+      gap: 12px;
+      width: 100%;
+      min-width: 0;
       min-height: 0 !important;
       margin: 0 !important;
       padding: 0 !important;
-      align-items: center !important;
-      justify-content: flex-start !important;
-      gap: 12px;
-      width: 100%;
     }
-    body.rz-profile .profile-identity-hero .card-head > div:first-child {
+    body.rz-profile .profile-identity-hero .profile-identity-copy {
       display: flex;
-      align-items: center;
-      flex: 1 1 auto;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
       min-width: 0;
-      gap: 12px;
     }
     body.rz-profile .profile-identity-hero #profAvatar {
-      width: 68px;
-      height: 68px;
-      flex: 0 0 68px;
-      font-size: 26px;
+      width: 64px;
+      height: 64px;
+      flex: 0 0 64px;
+      min-width: 64px;
+      border-radius: 50%;
+      overflow: hidden;
     }
     body.rz-profile .profile-identity-hero #profUserName {
+      display: inline-block;
       min-width: 0;
       max-width: 100%;
-      overflow-wrap: anywhere;
       font-size: clamp(16px, 4.5vw, 21px) !important;
-      line-height: 1.2;
-    }
-    body.rz-profile .profile-identity-hero #profBadgesRow { flex-wrap: wrap; min-width: 0; }
-    body.rz-profile .profile-identity-hero #profUserHandle {
+      line-height: 1.18;
       overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    body.rz-profile .profile-identity-hero #profBadgesRow {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    body.rz-profile .profile-identity-hero #profUserHandle {
+      min-width: 0;
       line-height: 1.35;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    body.rz-profile .profile-identity-hero #profRoleTag {
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      max-width: 76px;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.15;
+      padding: 5px 8px;
+      font-size: 10px;
+      justify-self: end;
     }
     body.rz-profile .profile-identity-hero .grid-2 {
       display: grid !important;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      position: relative;
-      z-index: 1;
-      width: 100%;
       gap: 10px;
+      width: 100%;
+      min-width: 0;
       margin: 0 !important;
+      position: static;
     }
     body.rz-profile .profile-identity-hero .grid-2 .note-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 6px;
       box-sizing: border-box;
       min-width: 0;
-      min-height: 76px;
+      min-height: 78px;
+      padding: 12px !important;
+      overflow: hidden;
       overflow-wrap: anywhere;
-      padding: 11px !important;
+      line-height: 1.25;
+    }
+    body.rz-profile .profile-identity-hero .grid-2 .note-box > div:first-child {
+      max-width: 100%;
+      font-size: clamp(16px, 4.4vw, 20px) !important;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
     }
     body.rz-profile .profile-identity-hero #profWagerBox {
+      position: static;
       box-sizing: border-box;
-      position: relative;
-      z-index: 1;
       width: 100%;
       min-width: 0;
       margin: 0 !important;
+      padding: 12px !important;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+    }
+    body.rz-profile .ideas-card {
+      margin-bottom: 8px;
+      padding-bottom: 18px;
+      overflow: visible !important;
+    }
+    body.rz-profile .ideas-card .card-head {
+      margin-bottom: 2px;
+    }
+    body.rz-profile .ideas-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+    }
+    body.rz-profile .ideas-actions button {
+      width: 100%;
+      min-width: 0;
+      min-height: 46px !important;
+      height: auto !important;
+      padding: 9px 8px;
+      white-space: normal;
+      line-height: 1.2;
       overflow-wrap: anywhere;
     }
-    @media (max-width: 360px) {
-      body.rz-profile .profile-identity-hero { padding: 14px !important; }
+    @media (max-width: 380px) {
+      body.rz-profile .profile-identity-hero { padding: 13px !important; }
+      body.rz-profile .profile-identity-hero .card-head {
+        grid-template-columns: 54px minmax(0, 1fr);
+        gap: 10px;
+      }
       body.rz-profile .profile-identity-hero #profAvatar {
-        width: 56px; height: 56px; flex-basis: 56px;
+        width: 54px; height: 54px; min-width: 54px; flex-basis: 54px;
+      }
+      body.rz-profile .profile-identity-hero #profRoleTag {
+        grid-column: 2;
+        justify-self: start;
+        max-width: none;
       }
       body.rz-profile .profile-identity-hero .grid-2 { gap: 7px; }
       body.rz-profile .profile-identity-hero .grid-2 .note-box { padding: 9px !important; }
+      body.rz-profile .ideas-actions { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -197,31 +282,30 @@
 
     <div class="section-card fade-in profile-identity-hero">
       <div class="card-head">
-        <div style="display:flex;align-items:center;gap:12px;min-width:0;">
-          <div id="profAvatar" class="prof-avatar" aria-label="Аватар пользователя">И</div>
-          <div style="min-width:0;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div id="profAvatar" class="prof-avatar" aria-label="Аватар пользователя">И</div>
+        <div class="profile-identity-copy">
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;">
             <h2 id="profUserName" style="margin:0;">Игрок</h2>
-            <span id="profBadgesRow" style="display:inline-flex;align-items:center;gap:5px;"></span>
+            <span id="profBadgesRow"></span>
           </div>
-          <div class="row-sub" id="profUserHandle">@username</div>
+          <div class="row-sub" id="profUserHandle">@username · ID —</div>
         </div>
         <span class="pill-ice" id="profRoleTag">Игрок</span>
       </div>
 
       <div class="grid-2">
         <div class="note-box">
-          <div style="font-size:18px;font-weight:900;color:#fde047;" id="profStarsVal">0 ★</div>
+          <div id="profStarsVal">0 ★</div>
           <div>Общий баланс</div>
         </div>
         <div class="note-box">
-          <div style="font-size:18px;font-weight:900;color:#7dd3fc;" id="profAvailVal">0 ★</div>
+          <div id="profAvailVal">0 ★</div>
           <div>Доступно к выводу</div>
         </div>
       </div>
 
       <div class="note-box" id="profWagerBox">
-        Отыгрыш: <b>0 ★</b> • Открыто кейсов: <b id="profSpinsVal">0</b>
+        Осталось отыграть: <b>0 ★</b> · Открыто кейсов: <b id="profSpinsVal">0</b>
       </div>
     </div>
 
