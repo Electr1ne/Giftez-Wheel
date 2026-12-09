@@ -3,7 +3,7 @@ const GIFTEZ_CONFIG = {
   CHANNEL_USERNAME: "gift_e_z",
   SECOND_CHANNEL_USERNAME: "giftezup_tg",
   ADMIN_IDS: [963968579],
-  CACHE_KEY: "giftezup_winter_cache_v11",
+  CACHE_KEY: "giftezup_winter_cache_v13",
   EASTER_2021_DEADLINE_TS: 1798750800,
   IMAGES: {
     daily: "./daily.png",
@@ -62,7 +62,7 @@ const DEFAULT_CASES_LIST = [
   {
     id: "daily",
     page: "case-daily.html",
-    name: "Ежедневный",
+    name: "Ежедневный кейс",
     price: 0,
     reroll_price: 0,
     is_daily: true,
@@ -809,8 +809,8 @@ function mountHeader(state, onRefresh) {
     <div class="top-bar fade-in">
       <a class="brand-box" href="index.html" id="brandHomeLink">
         <div class="brand-mark">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 12v10H4V12M2 7h20v5H2zM12 7v15"/><path d="M12 7H7.5a2.5 2.5 0 1 1 2.5-2.5C10 6 12 7 12 7Zm0 0h4.5A2.5 2.5 0 1 0 14 4.5C14 6 12 7 12 7Z"/>
           </svg>
         </div>
         <div class="brand-text">
@@ -1166,14 +1166,21 @@ function mountBottomNav(activeKey, state) {
 
   const isAdmin = checkIsAdmin(state);
 
+  const navIcons = {
+    home: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.7 12 3l9 7.7v9.1a1.2 1.2 0 0 1-1.2 1.2h-4.9v-6.1H9.1V21H4.2A1.2 1.2 0 0 1 3 19.8z" fill="currentColor"/></svg>`,
+    cases: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 9 4.7v9l-9 4.7-9-4.7v-9z" fill="currentColor" opacity=".96"/><path d="m3.3 7.5 8.7 4.7 8.7-4.7M12 12.2v9" fill="none" stroke="rgba(7,12,30,.72)" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
+    bonuses: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v12H3zM2 6h20v4H2zM11 6h2v15h-2z" fill="currentColor"/><path d="M12 6H7.4a2.4 2.4 0 1 1 2.4-2.4C9.8 5 12 6 12 6Zm0 0h4.6a2.4 2.4 0 1 0-2.4-2.4C14.2 5 12 6 12 6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+    profile: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm-9 9a9 9 0 0 1 18 0v1H3z" fill="currentColor"/></svg>`,
+    admin: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.1 1.2 2.4-.2 1.2 2.1 2.1 1.2-.2 2.4L21 11l-1.2 2.1.2 2.4-2.1 1.2-1.2 2.1-2.4-.2L12 20l-2.1-1.2-2.4.2-1.2-2.1-2.1-1.2.2-2.4L3 11l1.2-2.1L4 6.5l2.1-1.2 1.2-2.1 2.4.2z" fill="currentColor"/><circle cx="12" cy="11" r="3.2" fill="none" stroke="rgba(7,12,30,.72)" stroke-width="1.6"/></svg>`
+  };
   const tabs = [
-    { key: "home", href: "index.html", label: "Главная" },
-    { key: "requests", href: "requests.html", label: "Выводы", badge: (state.my_requests || []).filter((x) => x.status !== "done").length },
-    { key: "bonuses", href: "bonuses.html", label: "Бонусы" },
-    { key: "profile", href: "profile.html", label: "Профиль" }
+    { key: "home", href: "index.html", label: "Главная", icon: navIcons.home },
+    { key: "cases", href: "cases.html", label: "Кейсы", icon: navIcons.cases },
+    { key: "bonuses", href: "bonuses.html", label: "Бонусы", icon: navIcons.bonuses },
+    { key: "profile", href: "profile.html", label: "Профиль", icon: navIcons.profile }
   ];
   if (isAdmin) {
-    tabs.push({ key: "admin", href: "admin.html", label: "Админ" });
+    tabs.push({ key: "admin", href: "admin.html", label: "Админ", icon: navIcons.admin });
   }
 
   const activeIdx = Math.max(0, tabs.findIndex((t) => t.key === activeKey));
@@ -1185,7 +1192,8 @@ function mountBottomNav(activeKey, state) {
         .map(
           (t) => `
             <a class="nav-tab ${t.key === activeKey ? "active" : ""}" href="${t.href}">
-              <span>${escapeHtml(t.label)}</span>
+              <span class="nav-tab-icon">${t.icon || "•"}</span>
+              <span class="nav-tab-label">${escapeHtml(t.label)}</span>
               ${typeof t.badge === "number" && t.badge > 0 ? `<span class="nav-tab-badge">${t.badge}</span>` : ""}
             </a>
           `
@@ -1198,6 +1206,34 @@ function mountBottomNav(activeKey, state) {
 function updateStarsDisplay(val) {
   const el = document.getElementById("hdrStarsCount");
   if (el) el.textContent = String(Number(val || 0));
+}
+
+let publicSystemModeGatePromise = null;
+function checkPublicSystemModeGate() {
+  if (publicSystemModeGatePromise) return publicSystemModeGatePromise;
+
+  publicSystemModeGatePromise = (async () => {
+    try {
+      const response = await fetch(apiUrl("/api/system-modes"), {
+        method: "GET",
+        cache: "no-store"
+      });
+      if (!response.ok) return false;
+      const data = await response.json();
+      if (!data || !data.ok) return false;
+
+      const modes = data.system_modes || {};
+      if (!checkIsAdmin() && (modes.update || modes.maintenance)) {
+        renderSystemLockScreen(modes.update ? "update" : "maintenance");
+        return true;
+      }
+    } catch (error) {
+      // Если endpoint временно недоступен, остаётся запасная проверка через /api/state.
+    }
+    return false;
+  })();
+
+  return publicSystemModeGatePromise;
 }
 
 function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null } = {}) {
@@ -1239,6 +1275,9 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
   // с сервера: иначе администратор мог получить экран техработ и все обработчики
   // кнопок не успевали назначиться.
   const syncFromServer = async () => {
+    // Публичный gate работает даже при открытии вне Telegram и до авторизации.
+    const publiclyLocked = await checkPublicSystemModeGate();
+    if (publiclyLocked) return state;
     if (!tg?.initData) return state;
     try {
       const r = await fetch(apiUrl("/api/state"), {
@@ -1281,4 +1320,15 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
     syncFromServer,
     isTelegram: Boolean(tg && tg.initData)
   };
+}
+
+// Глобальная проверка блокировки для всех страниц, в том числе отдельных страниц кейсов,
+// где initGiftezPage не вызывается. Функция мемоизирована и не создаёт дублирующих запросов.
+if (typeof document !== "undefined") {
+  const runPublicSystemModeGate = () => { checkPublicSystemModeGate(); };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", runPublicSystemModeGate, { once: true });
+  } else {
+    runPublicSystemModeGate();
+  }
 }

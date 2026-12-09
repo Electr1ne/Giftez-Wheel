@@ -1,5 +1,5 @@
 function initDedicatedCasePage(caseId) {
-  const session = initGiftezPage("home", {
+  const session = initGiftezPage("cases", {
     onStateReady(fresh) {
       appState = fresh;
       resolveCase();

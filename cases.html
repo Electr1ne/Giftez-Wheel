@@ -19,27 +19,10 @@
     <div id="casesCatalogMount"></div>
   </div>
 
-  <script src="assets/app.js"></script>
+  <script src="assets/app.js?v=20261209-maintenance-gate-2"></script>
   <script>
     (function () {
-      const CASE_CAT_KEY = "giftez_cases_active_cat";
       let appState = null;
-
-      function getSavedCategory() {
-        try {
-          return String(sessionStorage.getItem(CASE_CAT_KEY) || "all");
-        } catch (_) {
-          return "all";
-        }
-      }
-
-      function setSavedCategory(cat) {
-        try {
-          sessionStorage.setItem(CASE_CAT_KEY, String(cat || "all"));
-        } catch (_) {}
-      }
-
-      let activeCategory = getSavedCategory();
 
       function hasFreeOpenForCase(state, caseObj) {
         if (!state || !caseObj) return false;
@@ -50,7 +33,7 @@
           ? state.free_opens_by_case
           : null;
         if (freeOpensMap && Number(freeOpensMap[cid] || 0) > 0) return true;
-        return false;
+        return Number(caseObj.free_opens || 0) > 0;
       }
 
       function renderCasesCatalog() {
@@ -61,49 +44,19 @@
           ? appState.cases
           : DEFAULT_CASES_LIST;
 
-        const paidCases = sourceList.filter((c) => !c.is_daily && c.id !== "daily");
-        const hasWinterNew = paidCases.some((c) => c.is_winter_new);
-
-        const categories = [
-          { id: "all", label: "Все" },
-          { id: "snowflakes", label: "Снежинки (до 10 ★)" },
-          { id: "drifts", label: "Сугробы (15–50 ★)" },
-          { id: "aurora", label: "Северное сияние (60–150 ★)" },
-          { id: "thin_ice", label: "Тонкий лёд" },
-          { id: "limited", label: "Лимитки и Ивент" }
-        ];
-
-        const filtered = !hasWinterNew
-          ? paidCases
-          : paidCases.filter((c) => {
-              if (activeCategory === "all") return true;
-              if (activeCategory === "limited") {
-                return c.availability === "limited" || c.availability === "timed";
-              }
-              return c.category === activeCategory;
-            });
-
-        const tabsHtml = hasWinterNew
-          ? `<div class="cat-tabs-scroll fade-in" style="margin-bottom:10px;">
-              ${categories
-                .map(
-                  (cat) => `
-                    <button type="button" class="cat-tab-btn ${activeCategory === cat.id ? "active" : ""}" data-cat="${cat.id}">
-                      ${escapeHtml(cat.label)}
-                    </button>
-                  `
-                )
-                .join("")}
-            </div>`
-          : "";
-
+        const dailyCase = sourceList.find((c) => c.is_daily || c.id === "daily")
+          || DEFAULT_CASES_LIST.find((c) => c.id === "daily");
+        const otherCases = sourceList.filter((c) => !c.is_daily && c.id !== "daily");
+        const orderedCases = dailyCase ? [dailyCase, ...otherCases] : otherCases;
         const now = Math.floor(Date.now() / 1000);
         const startTs = Number(appState?.event_start_ts || 1796072400);
 
-        const cardsHtml = filtered
+        const cardsHtml = orderedCases
           .map((c) => {
-            const href = `case.html?id=${encodeURIComponent(c.id)}`;
-            const isSoldOut = Boolean(c.is_sold_out);
+            const href = c.is_daily || c.id === "daily"
+              ? "case-daily.html"
+              : `case.html?id=${encodeURIComponent(c.id)}`;
+            const isSoldOut = !c.is_daily && Boolean(c.is_sold_out);
             const hasFreeOpen = !isSoldOut && hasFreeOpenForCase(appState, c);
             const hasLimit = c.availability === "limited" && typeof c.max_opens === "number";
             const rem = typeof c.remaining === "number" ? c.remaining : c.max_opens;
@@ -114,19 +67,21 @@
             else if (Number(c.price) >= 75 || c.id === "newyear") tierCls = "tier-gold";
             else if (Number(c.price) >= 20 || c.id === "morozniy") tierCls = "tier-indigo";
 
-            const limitLine = hasLimit
-              ? `<div class="case-limit-line">Осталось: <b>${rem}</b> из ${c.max_opens}</div>`
-              : (c.availability === "timed"
-                  ? `<div class="case-limit-line">Временный кейс</div>`
-                  : `<div class="case-limit-line">${c.reroll_allowed === false ? "Без перекрута" : `Перекрут ${Number(c.reroll_price || 0)} ★`}</div>`);
+            const limitLine = c.is_daily
+              ? `<div class="case-limit-line">Бесплатно раз в 24 часа</div>`
+              : (hasLimit
+                  ? `<div class="case-limit-line">Осталось: <b>${rem}</b> из ${c.max_opens}</div>`
+                  : (c.availability === "timed"
+                      ? `<div class="case-limit-line">Временный кейс · до 1 января, 00:00 МСК</div>`
+                      : `<div class="case-limit-line">${c.reroll_allowed === false ? "Без перекрута" : `Перекрут ${Number(c.reroll_price || 0)} ★`}</div>`));
 
-            const btnText = isSoldOut
-              ? "РАСКУПЛЕН"
-              : (hasFreeOpen ? "БЕСПЛАТНО" : `${Number(c.price)} ★`);
+            const btnText = c.is_daily
+              ? "БЕСПЛАТНО"
+              : (isSoldOut ? "РАСКУПЛЕН" : (hasFreeOpen ? "БЕСПЛАТНО" : `${Number(c.price)} ★`));
 
-            const tagText = isHiddenBeforeDec1
-              ? "СКРЫТ ДО 1 ДЕК"
-              : (hasFreeOpen ? "БОНУС" : (c.badge || "ЗИМА"));
+            const tagText = c.is_daily
+              ? "ЕЖЕДНЕВНЫЙ"
+              : (isHiddenBeforeDec1 ? "СКРЫТ ДО 1 ДЕК" : (hasFreeOpen ? "БОНУС" : (c.badge || "ЗИМА")));
 
             return `
               <a class="case-card-link ${tierCls} ${isSoldOut ? "is-disabled-card" : ""}"
@@ -145,17 +100,8 @@
           .join("");
 
         host.innerHTML = `
-          ${tabsHtml}
-          <div class="cases-grid-2 fade-in">${cardsHtml || `<div class="empty-box" style="grid-column:1/-1;">В этой категории пока нет кейсов</div>`}</div>
+          <div class="cases-grid-2 fade-in">${cardsHtml || `<div class="empty-box" style="grid-column:1/-1;">Кейсы пока недоступны</div>`}</div>
         `;
-
-        host.querySelectorAll("[data-cat]").forEach((btn) => {
-          btn.onclick = () => {
-            activeCategory = btn.getAttribute("data-cat") || "all";
-            setSavedCategory(activeCategory);
-            renderCasesCatalog();
-          };
-        });
 
         host.querySelectorAll('[data-sold-out="1"]').forEach((card) => {
           card.onclick = (e) => {
@@ -165,7 +111,7 @@
         });
       }
 
-      const session = initGiftezPage("home", {
+      const session = initGiftezPage("cases", {
         onStateReady(fresh) {
           appState = fresh;
           renderCasesCatalog();
@@ -178,9 +124,7 @@
   </script>
 
   <footer class="site-legal-footer">
-    <div style="font-weight:900;color:#fbbf24;letter-spacing:.08em;margin-bottom:4px;">18+</div>
-    <div>Сервис предназначен только для совершеннолетних. Участие связано со случайными результатами и не гарантирует выигрыш.</div>
-    <div style="margin-top:7px;opacity:.8;">© 2026 GiftEzUP. Все права защищены.</div>
+    
   </footer>
 </body>
 </html>

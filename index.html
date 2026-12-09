@@ -69,17 +69,18 @@
       </div>
     </a>
 
-    <!-- Отсчёт до зимнего ивента (1 декабря 00:00 МСК), Адвент 7–31 дек и Ледяная шкала -->
+    <!-- Зимний ивент до 1 января 00:00 МСК, Адвент 7–31 дек и Ледяная шкала -->
     <div id="eventBlockMount"></div>
 
     <!-- Раздел Игры (без списка кейсов на главной) -->
     <div id="gamesHubMount"></div>
   </div>
 
-  <script src="assets/app.js"></script>
+  <script src="assets/app.js?v=20261209-maintenance-gate-2"></script>
   <script>
     (function () {
       let appState = null;
+      let lastEventEnded = null;
 
       function formatCountdown(sec) {
         const total = Math.max(0, Math.floor(sec));
@@ -135,8 +136,11 @@
         const isV2 = (appState.ui_version || "v2") === "v2";
         const now = Math.floor(Date.now() / 1000);
         const startTs = Number(appState.event_start_ts || 1796072400);
+        const endTs = Number(appState.event_end_ts || 1798750800);
         const isBeforeOfficialStart = now < startTs;
-        const isUnlocked = Boolean(appState.event_unlocked);
+        const isEventEnded = now >= endTs;
+        lastEventEnded = isEventEnded;
+        const isUnlocked = Boolean(appState.event_unlocked) && !isEventEnded;
         const adventOpen = isAdventAvailable(appState);
         const modes = appState.system_modes || {};
         const snowflakesEnabled = modes.event_snowflakes_enabled !== false;
@@ -150,7 +154,7 @@
         const claimed = Number(appState.event_claimed_stage || 0);
         const stages = Array.isArray(appState.event_stages) ? appState.event_stages : [];
         const nextStage = stages.find((s) => s.stage === claimed + 1);
-        const maxPts = stages.length ? stages[stages.length - 1].points : 1600;
+        const maxPts = stages.length ? stages[stages.length - 1].points : 1400;
         const pct = Math.min(100, Math.round((pts / Math.max(1, maxPts)) * 100));
         const canClaim = Boolean(nextStage && pts >= nextStage.points && isUnlocked && snowflakesEnabled);
 
@@ -167,14 +171,16 @@
                 ${isBeforeOfficialStart && isUnlocked ? `<span class="pill-gold-sm">ПРЕВЬЮ</span>` : ""}
               </div>
               <span class="event-timer-chip" id="eventCountdownChip">
-                ${isBeforeOfficialStart ? `1 дек · ${formatCountdown(startTs - now)}` : "АКТИВЕН"}
+                ${isBeforeOfficialStart ? `СТАРТ · ${formatCountdown(startTs - now)}` : (isEventEnded ? "ЗАВЕРШЁН" : `ДО КОНЦА · ${formatCountdown(endTs - now)}`)}
               </span>
             </div>
 
             <div class="event-desc">
               ${isBeforeOfficialStart
-                ? "1 декабря в 00:00 МСК появятся новые зимние кейсы (до 150 ★), «Тонкий лёд» и игра «Лавина»."
-                : "1 снежинка за каждые 2 ★ оборота в кейсах, апгрейдере и «Лавине». Копи снежинки и забирай бонусы!"}
+                ? "1 декабря в 00:00 МСК начнётся зимний ивент. Собирай снежинки и забирай награды этапов."
+                : (isEventEnded
+                  ? "Ивент завершён. Начисление снежинок остановлено."
+                  : "Собирай снежинки за оборот звёзд в кейсах, Апгрейдере и «Лавине». Успей пройти 7 этапов до 1 января, 00:00 МСК!") }
             </div>
 
             ${isUnlocked ? `
@@ -184,12 +190,16 @@
                 </div>
                 <div class="ice-progress-meta">
                   <span>Снежинки: <b>${pts}</b> / ${nextStage ? nextStage.points : maxPts}</span>
-                  <span>${nextStage ? `Этап ${nextStage.stage}: +${nextStage.reward_stars} ★` : "Все этапы пройдены"}</span>
+                  <span>${nextStage ? `Этап ${nextStage.stage}: ${[
+              nextStage.reward_stars ? `+${nextStage.reward_stars} ★` : "",
+              nextStage.reward_scratches ? `+${nextStage.reward_scratches} 🎟` : "",
+              nextStage.reward_case_name ? `+${nextStage.reward_case_name}` : ""
+            ].filter(Boolean).join(" · ")}` : "Все этапы пройдены"}</span>
                 </div>
               </div>
             ` : ""}
 
-            ${canClaim ? `<button type="button" class="btn-main" id="btnClaimEventStage" style="height:40px;min-height:40px;">Забрать награду этапа (+${nextStage.reward_stars} ★)</button>` : ""}
+            ${canClaim ? `<button type="button" class="btn-main" id="btnClaimEventStage" style="height:40px;min-height:40px;">Забрать награды этапа</button>` : ""}
 
 
           </div>
@@ -215,7 +225,16 @@
                 saveCache(appState);
                 updateStarsDisplay(appState.stars_balance);
                 renderEventSection();
-                toast(`Получено +${d.reward_stars} ★ за этап снегопада!`);
+                const rewardParts = [];
+                if (Number(d.reward_stars || 0) > 0) rewardParts.push(`+${d.reward_stars} ★`);
+                if (Number(d.reward_scratches || 0) > 0) {
+                  const n = Number(d.reward_scratches);
+                  const word = n === 1 ? "скретч-билет" : (n < 5 ? "скретч-билета" : "скретч-билетов");
+                  rewardParts.push(`+${n} ${word}`);
+                }
+                if (d.reward_case_name) rewardParts.push(`кейс «${d.reward_case_name}»`);
+                toast(`Награды снегопада: ${rewardParts.join(", ") || "получены"}!`);
+                if (typeof session !== "undefined" && session && session.syncFromServer) session.syncFromServer();
               } else {
                 claimBtn.disabled = false;
                 toast(d.message || "Не удалось забрать награду");
@@ -235,7 +254,6 @@
         const isV2 = (appState.ui_version || "v2") === "v2";
         const now = Math.floor(Date.now() / 1000);
         const startTs = Number(appState.event_start_ts || 1796072400);
-        const avalancheUnlocked = Boolean(appState.event_unlocked);
         const popitUnlocked = Boolean(appState.preview_unlocked);
         const paidCasesCount = Array.isArray(appState.cases)
           ? appState.cases.filter((c) => !c.is_daily && c.id !== "daily").length
@@ -313,48 +331,53 @@
         }
 
         host.innerHTML = `
-          <div class="sec-row fade-in">
-            <div class="sec-title">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-              </svg>
-              <span>Игры</span>
+          <section class="home-section fade-in">
+            <div class="home-section-head">
+              <div class="home-section-title"><span class="home-section-emoji">🔥</span><span>Лучшие игры</span></div>
+              <span class="home-section-count">2 игры</span>
             </div>
-            <span class="sec-sub">Выбери режим</span>
-          </div>
+            <div class="home-feature-grid">
+              <a class="home-game-card home-game-upgrader" href="upgrader.html" aria-label="Апгрейдер">
+                <div class="home-game-art"><img src="./upgrader_mode.png" alt="" /></div>
+                <div class="home-game-shade"></div>
+                <div class="home-game-name">Апгрейдер</div>
+              </a>
+              <a class="home-game-card home-game-avalanche" href="avalanche.html" aria-label="Лавина">
+                <div class="avalanche-art" aria-hidden="true"><span class="avalanche-snowball">●</span><span class="avalanche-mountain mountain-one"></span><span class="avalanche-mountain mountain-two"></span><span class="avalanche-mountain mountain-three"></span></div>
+                <div class="home-game-shade"></div>
+                <div class="home-game-name">Лавина</div>
+              </a>
+            </div>
+          </section>
 
-          <div class="games-tiles-grid-2 fade-in">
-            <a class="game-tile-card tile-cases" href="cases.html">
-              <div class="game-tile-art">
-                <img src="./cases_mode.png" onerror="this.onerror=null;this.src='./newyear.png';" alt="Кейсы" />
-              </div>
-              <div class="game-tile-pill">${paidCasesCount} кейсов</div>
-              <div class="game-tile-title">Кейсы</div>
-            </a>
+          <section class="home-section fade-in">
+            <div class="home-section-head">
+              <div class="home-section-title"><span class="home-section-emoji">⚡</span><span>Быстрые игры</span></div>
+            </div>
+            ${popitUnlocked ? `
+              <a class="home-soon-card home-popit-card" href="popit.html">
+                <div class="home-soon-icon"><img src="./popit.png" alt="Поп-ит" /></div>
+                <div class="home-soon-copy"><b>Поп-ит</b><span>Соло-режим · 3×3 / 5×5 / 10×10</span></div>
+                <span class="home-soon-pill">Открыть</span>
+              </a>
+            ` : ""}
+            <div class="home-soon-card">
+              <div class="home-soon-icon">🎮</div>
+              <div class="home-soon-copy"><b>Скоро появится</b><span>Новые игровые режимы готовятся</span></div>
+              <span class="home-soon-pill">Скоро</span>
+            </div>
+          </section>
 
-            <a class="game-tile-card tile-upgrader" href="upgrader.html">
-              <div class="game-tile-art">
-                <img src="./upgrader_mode.png" onerror="this.onerror=null;this.src='./ring.png';" alt="Апгрейдер" />
-              </div>
-              <div class="game-tile-pill">До 65%</div>
-              <div class="game-tile-title">Апгрейдер</div>
-            </a>
-
-            <a class="game-tile-card tile-avalanche tile-wide ${avalancheUnlocked ? "" : "is-locked"}" href="${avalancheUnlocked ? "avalanche.html" : "#"}">
-              <div class="game-tile-wide-info">
-                <div class="game-tile-pill" style="align-self:flex-start;" id="avalancheTileBadge">
-                  ${avalancheUnlocked ? "НОВЫЙ РЕЖИМ · ДО x25" : `ОТКРОЕТСЯ 1 ДЕК · ${formatCountdown(startTs - now)}`}
-                </div>
-                <div class="game-tile-title" style="font-size:17px;">Лавина</div>
-                <div class="game-tile-wide-sub">Жми «Забрать» вручную или настрой авто-выход до схода</div>
-              </div>
-              <div class="game-tile-art">
-                <img src="./avalanche.png" onerror="this.src=getFallbackSrc('rocket')" alt="Лавина" />
-              </div>
-            </a>
-
-            ${popitWideCardHtml}
-          </div>
+          <section class="home-section fade-in">
+            <div class="home-section-head">
+              <div class="home-section-title"><span class="home-section-emoji">🏆</span><span>Против игроков</span></div>
+            </div>
+            <div class="home-soon-card">
+              <div class="home-soon-icon">⚔️</div>
+              <div class="home-soon-copy"><b>Скоро появится</b><span>Соревнуйся с другими игроками</span></div>
+              <span class="home-soon-pill">Скоро</span>
+            </div>
+          </section>
         `;
       }
 
@@ -381,9 +404,17 @@
         if (appState) {
           const now = Math.floor(Date.now() / 1000);
           const startTs = Number(appState.event_start_ts || 1796072400);
+          const endTs = Number(appState.event_end_ts || 1798750800);
+          const eventEnded = now >= endTs;
+          if (lastEventEnded !== eventEnded) {
+            lastEventEnded = eventEnded;
+            renderEventSection();
+          }
           const chip = document.getElementById("eventCountdownChip");
-          if (chip && now < startTs) {
-            chip.textContent = `1 дек · ${formatCountdown(startTs - now)}`;
+          if (chip) {
+            chip.textContent = now < startTs
+              ? `СТАРТ · ${formatCountdown(startTs - now)}`
+              : (now >= endTs ? "ЗАВЕРШЁН" : `ДО КОНЦА · ${formatCountdown(endTs - now)}`);
           }
           const avBadge = document.getElementById("avalancheTileBadge");
           if (avBadge && !appState.event_unlocked && now < startTs) {
@@ -418,9 +449,7 @@
   </script>
 
   <footer class="site-legal-footer">
-    <div style="font-weight:900;color:#fbbf24;letter-spacing:.08em;margin-bottom:4px;">18+</div>
-    <div>Сервис предназначен только для совершеннолетних. Участие связано со случайными результатами и не гарантирует выигрыш.</div>
-    <div style="margin-top:7px;opacity:.8;">© 2026 GiftEzUP. Все права защищены.</div>
+    
   </footer>
 </body>
 </html>
