@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GiftezUp — Кейсы и игры</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261210-arena-v8" />
+  <link rel="stylesheet" href="assets/styles.css?v=20261210-arena-v9" />
   <style>
     .popit-tile-art {
       width: clamp(92px, 27vw, 124px) !important;
@@ -41,17 +41,11 @@
     .advent-banner-link.is-locked {
       opacity: 0.72;
     }
+    /* Та же геометрия и оформление, что у плитки «Апгрейдер»;
+       отличаются только зелёная палитра и изображение arena.png. */
     .home-game-arena {
-      background: #16834b;
+      background: radial-gradient(circle at 50% 35%, #31c879 0%, #16834b 42%, #073b28 100%);
       border-color: rgba(74, 222, 128, .82);
-    }
-    .home-game-arena .home-game-art img {
-      object-fit: contain;
-      padding: 14px;
-      filter: drop-shadow(0 8px 13px rgba(0,0,0,.24));
-    }
-    .home-game-arena .home-game-shade {
-      background: linear-gradient(180deg, transparent 48%, rgba(3, 35, 20, .76));
     }
   </style>
 </head>
@@ -384,51 +378,43 @@
             <div class="home-section-head">
               <div class="home-section-title"><span class="home-section-emoji">🏆</span><span>Против игроков</span></div>
             </div>
-            <div class="home-arena-list">
-              <a class="home-soon-card home-arena-card" href="arena.html" aria-label="Арена">
-                <div class="home-soon-icon home-arena-icon">🏒</div>
-                <div class="home-soon-copy">
-                  <b class="home-arena-title">Арена</b>
-                  <span class="home-arena-description">Против игроков</span>
-                </div>
-                <span class="home-soon-pill home-arena-pill">Открыть</span>
-              </a>
+            <div class="home-arena-list" id="homeArenaCardMount">
+              <div class="home-soon-card">
+                <div class="home-soon-icon">🎮</div>
+                <div class="home-soon-copy"><b>Скоро появится</b><span>Новые игровые режимы готовятся</span></div>
+                <span class="home-soon-pill">Скоро</span>
+              </div>
             </div>
           </section>
         `;
       }
 
       async function applyArenaVisibility() {
-        const card = document.querySelector(".home-arena-card");
-        if (!card) return;
-        const title = card.querySelector(".home-arena-title");
-        const description = card.querySelector(".home-arena-description");
-        const pill = card.querySelector(".home-arena-pill");
-        const icon = card.querySelector(".home-arena-icon");
+        const mount = document.getElementById("homeArenaCardMount");
+        if (!mount) return;
+
         const setVisibility = (visible) => {
           if (visible) {
-            title.textContent = "Арена";
-            description.textContent = "Против игроков";
-            pill.textContent = "Открыть";
-            icon.textContent = "🏒";
-            card.href = "arena.html";
-            card.setAttribute("aria-label", "Арена — против игроков");
-            card.setAttribute("aria-disabled", "false");
-            card.style.pointerEvents = "";
-            card.classList.remove("is-coming-soon");
+            // Опубликованный режим отображается как остальные игровые плитки.
+            mount.innerHTML = `
+              <div class="home-feature-grid">
+                <a class="home-game-card home-game-arena" href="arena.html" aria-label="Арена">
+                  <div class="home-game-art"><img src="./arena.png" alt="Арена" /></div>
+                  <div class="home-game-shade"></div>
+                  <div class="home-game-name">Арена</div>
+                </a>
+              </div>`;
           } else {
-            // Для обычных игроков скрытый режим выглядит как обычная карточка «Скоро».
-            title.textContent = "Скоро появится";
-            description.textContent = "Против игроков";
-            pill.textContent = "Скоро";
-            icon.textContent = "🎮";
-            card.removeAttribute("href");
-            card.setAttribute("aria-label", "Скоро появится — против игроков");
-            card.setAttribute("aria-disabled", "true");
-            card.style.pointerEvents = "none";
-            card.classList.add("is-coming-soon");
+            // Скрытый режим не раскрывает название или детали игры.
+            mount.innerHTML = `
+              <div class="home-soon-card">
+                <div class="home-soon-icon">🎮</div>
+                <div class="home-soon-copy"><b>Скоро появится</b><span>Новые игровые режимы готовятся</span></div>
+                <span class="home-soon-pill">Скоро</span>
+              </div>`;
           }
         };
+
         try {
           const r = await fetch(apiUrl("/api/arena/visibility"), {
             method: "POST", cache: "no-store", headers: {"Content-Type":"application/json"},
@@ -438,7 +424,7 @@
           const d = await r.json();
           setVisibility(!!(d && d.visible));
         } catch (e) {
-          // При недоступном API не раскрываем скрытый режим и не даём открыть его.
+          // При недоступном API скрытый режим остаётся скрытым.
           setVisibility(false);
         }
       }

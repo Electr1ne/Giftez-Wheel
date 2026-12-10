@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>GiftezUp — Арена</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="assets/styles.css?v=20261210-arena-physics-v8" />
+<link rel="stylesheet" href="assets/styles.css?v=20261210-arena-physics-v9" />
 <style>
 .arena-wrap{display:flex;flex-direction:column;gap:12px}
 .arena-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -19,18 +19,18 @@
 .arena-stat b{display:block;color:#fff;font-size:18px;margin-top:3px;font-weight:950}
 .arena-betbox{padding:12px;border-radius:17px;background:rgba(10,18,34,.9);border:1px solid rgba(148,197,255,.2);display:flex;flex-direction:column;gap:9px}
 .arena-inputrow{display:flex;gap:8px}
-.arena-inputrow input{flex:1;min-width:0;height:44px;appearance:none;-webkit-appearance:none;border-radius:12px;background:#060b16;border:1px solid rgba(125,211,252,.28);padding:0 12px;color:#fff;font-size:17px;font-weight:900;outline:none}
+.arena-inputrow input{flex:1;min-width:0;position:relative;z-index:5;pointer-events:auto;user-select:text;-webkit-user-select:text;cursor:text;height:44px;appearance:none;-webkit-appearance:none;border-radius:12px;background:#060b16;border:1px solid rgba(125,211,252,.28);padding:0 12px;color:#fff;font-size:17px;font-weight:900;outline:none}
 .arena-betbtn{height:44px;padding:0 17px;border:0;border-radius:12px;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff;font-weight:900;font-size:14px}
 .arena-betbtn:disabled{opacity:.42}
 .arena-note{font-size:11px;color:#9fb3d1;line-height:1.4}
 .arena-players{display:flex;flex-direction:column;gap:7px}
-.arena-player{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 10px;border-radius:13px;background:rgba(10,18,34,.82);border:1px solid rgba(148,197,255,.16)}
+.arena-player{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 10px;border-radius:13px;background:rgba(10,18,34,.82);border:1px solid rgba(148,197,255,.16)}
 .arena-player.me{border-color:rgba(56,189,248,.85);box-shadow:inset 0 0 0 1px rgba(56,189,248,.2),0 0 16px rgba(56,189,248,.1)}
-.arena-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center;overflow:hidden;color:#fff;font-weight:900;border:2px solid rgba(255,255,255,.7);font-size:12px}.arena-avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.arena-player-name{font-size:12px;font-weight:900;color:#f1f5f9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arena-avatar{width:56px;height:56px;flex:0 0 56px;border-radius:50%;display:grid;place-items:center;overflow:hidden;color:#fff;font-weight:900;border:2px solid rgba(255,255,255,.7);font-size:12px}.arena-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.arena-player-name{font-size:14px;font-weight:900;color:#f1f5f9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arena-player-sub{font-size:10px;color:#9fb3d1;margin-top:2px}
 .arena-player-right{text-align:right;font-size:12px;font-weight:900;color:#fff}
-.arena-player-right small{display:block;color:#7dd3fc;font-size:11px;margin-top:2px}
+.arena-player-right small{display:none}
 .arena-section-title{font-size:13px;font-weight:950;color:#e5efff}
 .arena-soon-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px}.arena-soon-subtitle{font-size:12px;font-weight:850;color:#cbd5e1;letter-spacing:.01em}.arena-winner{padding:12px;border-radius:14px;text-align:center;background:linear-gradient(135deg,rgba(120,82,12,.24),rgba(250,204,21,.12));border:1px solid rgba(250,204,21,.75);box-shadow:0 0 22px rgba(250,204,21,.18);font-size:13px;font-weight:900;color:#fde68a}
  
@@ -60,7 +60,7 @@
   </div>
   <div class="arena-betbox">
    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:13px">Твоя ставка</b><span class="arena-note" id="arenaMyBet">Пока не участвуешь</span></div>
-   <div class="arena-inputrow"><input id="arenaAmount" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" value="1" aria-label="Сумма ставки в звёздах"><button class="arena-betbtn" id="arenaBetBtn">Поставить</button></div>
+   <div class="arena-inputrow"><input id="arenaAmount" type="text" inputmode="decimal" pattern="[0-9]*" maxlength="9" autocomplete="off" autocapitalize="off" spellcheck="false" tabindex="0" value="1" aria-label="Сумма ставки в звёздах"><button class="arena-betbtn" id="arenaBetBtn">Поставить</button></div>
    <div class="arena-note" id="arenaHint">Минимальная ставка — 1 ★. После входа можно увеличивать ставку до закрытия приёма.</div>
   </div>
   <div class="arena-section-title">Участники <span id="arenaPlayersCount" style="color:#7dd3fc">0</span></div>
@@ -83,7 +83,7 @@
   <div class="arena-help-extra">Твой выделенный сектор и аватарка показывают твоё место на игровом поле. За текущей игрой можно наблюдать и без участия — просто смотри, как определяется победитель.</div>
  </section>
 </div>
-<script src="assets/app.js?v=20261210-arena-physics-v7"></script>
+<script src="assets/app.js?v=20261210-arena-physics-v9"></script>
 <script>
 (() => {
  const tg=window.Telegram?.WebApp;
@@ -112,7 +112,7 @@
  helpModal.addEventListener("click",e=>{if(e.target===helpModal)closeHelp()});
  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeHelp()});
  // Цвет закреплён за игроком на весь раунд: зависит только от round_id и user_id.
- const sectorPalette=["#ef4444","#dc2626","#f87171","#b91c1c","#e11d48","#fb7185","#be123c","#f43f5e","#c2410c","#ea580c","#9f1239","#7f1d1d"];
+ const sectorPalette=["#2563eb","#06b6d4","#16a34a","#84cc16","#eab308","#f97316","#ef4444","#db2777","#a855f7","#6366f1","#0d9488","#d97706","#64748b","#7c3aed","#0891b2","#65a30d"];
  function colorFor(id){
   const seed=`${latest?.round_id||0}:${id}`;let h=2166136261;
   for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}
@@ -139,84 +139,55 @@
   return {x:360+(edgeX-360)*radius,y:360+(edgeY-360)*radius,nearEdge};
  }
  function makeRoute(target,roundId){
-  // Маршрут одинаков у всех клиентов. Интегрируем мелкими подшагами,
-  // чтобы при стартовой скорости 7 500 px/s шайба не перескакивала стенки.
+  // Одна детерминированная траектория на раунд. До самого конца шайба
+  // продолжает естественно рикошетить; финишная коррекция распределена по
+  // последним 20% времени и имеет нулевую скорость в конечной точке.
   const seedBase=(Math.abs(Number(roundId)||1)*7919+0x9e3779b9)>>>0;
   let seed=seedBase;
   const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-  const duration=10, fps=60, steps=duration*fps, dt=1/fps;
-  const min=36,max=684,points=[{x:360,y:360}];
-  let x=360,y=360,angle=rand()*Math.PI*2;
+  const duration=10,fps=60,steps=duration*fps,dt=1/fps,min=38,max=682;
+  let x=360,y=360,angle=rand()*Math.PI*2,turnRate=0,targetTurn=0,nextTurn=.25+rand()*.45;
   let vx=Math.cos(angle),vy=Math.sin(angle);
-  let desiredTurnRate=0,turnRate=0,nextTurnAt=.35+rand()*.35;
-  const transitionTime=8.2,transitionIndex=Math.round(transitionTime*fps);
-  let finalStart=null,finalControl=null;
+  const raw=[{x,y}];
   for(let i=1;i<=steps;i++){
    const time=(i-1)*dt,progress=time/duration;
-   if(time<transitionTime){
-    const speed=7500*Math.pow(Math.max(0,1-progress),2.4);
-    if(time>=nextTurnAt){
-     desiredTurnRate=(rand()-.5)*2.4;
-     nextTurnAt=time+.32+rand()*.48;
-    }
-    // Повороты не телепортируют направление: угловая скорость меняется плавно.
-    const turnStep=Math.max(-3.2*dt,Math.min(3.2*dt,desiredTurnRate-turnRate));
-    turnRate+=turnStep;
-    angle+=turnRate*dt;
-    vx=Math.cos(angle);vy=Math.sin(angle);
-    const substeps=8,subdt=dt/substeps;
-    for(let sub=0;sub<substeps;sub++){
-     const subProgress=Math.min(1,(time+sub*subdt)/duration);
-     const subSpeed=7500*Math.pow(Math.max(0,1-subProgress),2.4);
-     x+=vx*subSpeed*subdt;y+=vy*subSpeed*subdt;
-     if(x<min){x=min+(min-x);vx=Math.abs(vx);turnRate=-turnRate;angle=Math.atan2(vy,vx)}
-     else if(x>max){x=max-(x-max);vx=-Math.abs(vx);turnRate=-turnRate;angle=Math.atan2(vy,vx)}
-     if(y<min){y=min+(min-y);vy=Math.abs(vy);turnRate=-turnRate;angle=Math.atan2(vy,vx)}
-     else if(y>max){y=max-(y-max);vy=-Math.abs(vy);turnRate=-turnRate;angle=Math.atan2(vy,vx)}
-    }
-    // После нескольких рикошетов синхронизируем направление с отражённой скоростью.
-    angle=Math.atan2(vy,vx);
-    if(i===transitionIndex){
-     finalStart={x,y};
-     const distance=Math.hypot(target.x-x,target.y-y)||1;
-     const remaining=duration-transitionTime;
-     const speedAtTransition=7500*Math.pow(1-transitionTime/duration,2.4);
-     const tangentLength=Math.min(distance*.8,speedAtTransition*remaining/3);
-     finalControl={x:x+vx*tangentLength,y:y+vy*tangentLength};
-    }
-    points.push({x,y});
-   }else{
-    if(!finalStart){
-     finalStart={x,y};const distance=Math.hypot(target.x-x,target.y-y)||1;
-     const remaining=duration-transitionTime;
-     const speedAtTransition=7500*Math.pow(1-transitionTime/duration,2.4);
-     const tangentLength=Math.min(distance*.8,speedAtTransition*remaining/3);
-     finalControl={x:x+vx*tangentLength,y:y+vy*tangentLength};
-    }
-    const u=Math.max(0,Math.min(1,(i-transitionIndex)/(steps-transitionIndex)));
-    const v=1-u;
-    // Кубическая Безье: касательная сохраняется на входе и плавно обнуляется в точке финиша.
-    const c1=finalControl,c2={x:target.x,y:target.y};
-    x=v*v*v*finalStart.x+3*v*v*u*c1.x+3*v*u*u*c2.x+u*u*u*target.x;
-    y=v*v*v*finalStart.y+3*v*v*u*c1.y+3*v*u*u*c2.y+u*u*u*target.y;
-    points.push({x,y});
+   if(time>=nextTurn){targetTurn=(rand()-.5)*3.0;nextTurn=time+.35+rand()*.65;}
+   turnRate+=Math.max(-2.8*dt,Math.min(2.8*dt,targetTurn-turnRate));
+   angle+=turnRate*dt;
+   vx=Math.cos(angle);vy=Math.sin(angle);
+   const speed=7500*Math.pow(Math.max(0,1-progress),2.4);
+   let dx=vx*speed*dt,dy=vy*speed*dt;
+   // Несколько малых шагов гарантируют точные отражения даже на высокой скорости.
+   const sub=12,sx=dx/sub,sy=dy/sub;
+   for(let j=0;j<sub;j++){
+    x+=sx;y+=sy;
+    if(x<min){x=min+(min-x);vx=Math.abs(vx);angle=Math.atan2(vy,vx);turnRate*=-.72;}
+    else if(x>max){x=max-(x-max);vx=-Math.abs(vx);angle=Math.atan2(vy,vx);turnRate*=-.72;}
+    if(y<min){y=min+(min-y);vy=Math.abs(vy);angle=Math.atan2(vy,vx);turnRate*=-.72;}
+    else if(y>max){y=max-(y-max);vy=-Math.abs(vy);angle=Math.atan2(vy,vx);turnRate*=-.72;}
    }
+   angle=Math.atan2(vy,vx);
+   raw.push({x,y});
   }
+  const rawEnd=raw[raw.length-1],blendStart=.80;
+  const points=raw.map((pt,i)=>{
+   const t=i/steps;
+   if(t<=blendStart)return {x:pt.x,y:pt.y};
+   const u=(t-blendStart)/(1-blendStart);
+   const smooth=u*u*u*(u*(u*6-15)+10); // quintic smoothstep: мягкий вход и нулевая скорость на финише
+   const keep=1-smooth;
+   return {x:target.x+(pt.x-rawEnd.x)*keep,y:target.y+(pt.y-rawEnd.y)*keep};
+  });
+  points[0]={x:360,y:360};
   points[points.length-1]={x:target.x,y:target.y};
-  return {points,duration,transitionIndex,to:target};
+  return {points,duration,to:target};
  }
  function routePosition(route,elapsed){
   const t=Math.max(0,Math.min(route.duration,elapsed));
   const idx=t/route.duration*(route.points.length-1);
   const i=Math.min(route.points.length-2,Math.floor(idx)),u=idx-i;
   const a=route.points[i],b=route.points[i+1];
-  // Интерполяция Catmull-Rom сглаживает движение между 60 Гц точками.
-  const p0=route.points[Math.max(0,i-1)],p3=route.points[Math.min(route.points.length-1,i+2)];
-  const u2=u*u,u3=u2*u;
-  const x=.5*((2*a.x)+(-p0.x+b.x)*u+(2*p0.x-5*a.x+4*b.x-p3.x)*u2+(-p0.x+3*a.x-3*b.x+p3.x)*u3);
-  const y=.5*((2*a.y)+(-p0.y+b.y)*u+(2*p0.y-5*a.y+4*b.y-p3.y)*u2+(-p0.y+3*a.y-3*b.y+p3.y)*u3);
-  if(t>=route.duration)return {x:route.to.x,y:route.to.y};
-  return {x,y};
+  return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};
  }
   function pointInPolygon(x,y,poly){
   let inside=false;
@@ -256,21 +227,20 @@
     ctx.fillStyle=col;ctx.globalAlpha=.42;ctx.fill();ctx.globalAlpha=1;
     
     const mid=(a+b)/2, pos=pointAt(mid), dx=pos[0]-cx,dy=pos[1]-cy,len=Math.hypot(dx,dy)||1;
-    const ax=cx+dx/len*138,ay=cy+dy/len*138;
-    ctx.beginPath();ctx.arc(ax,ay,53,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
-    ctx.lineWidth=isMe?6:4;ctx.strokeStyle="rgba(255,255,255,.9)";ctx.stroke();
+    const ax=cx+dx/len*164,ay=cy+dy/len*164;
+    ctx.beginPath();ctx.arc(ax,ay,61,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+    ctx.lineWidth=isMe?7:5;ctx.strokeStyle="rgba(255,255,255,.96)";ctx.stroke();
     const avatarImg=getAvatar(p.avatar);
     if(avatarImg?.complete&&avatarImg.naturalWidth){
-     ctx.save();ctx.beginPath();ctx.arc(ax,ay,48,0,Math.PI*2);ctx.clip();ctx.drawImage(avatarImg,ax-48,ay-48,96,96);ctx.restore();
+     ctx.save();ctx.beginPath();ctx.arc(ax,ay,55,0,Math.PI*2);ctx.clip();ctx.drawImage(avatarImg,ax-55,ay-55,110,110);ctx.restore();
     }else{
-     ctx.fillStyle="#071426";ctx.font="900 29px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(initials(p.name),ax,ay);
+     ctx.fillStyle="#071426";ctx.font="950 34px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(initials(p.name),ax,ay);
     }
     if(isMe){
      ctx.fillStyle="#071426";ctx.strokeStyle="#fff";ctx.lineWidth=1.5;
-     ctx.beginPath();ctx.roundRect(ax-39,ay+55,78,35,12);ctx.fill();ctx.stroke();
-     ctx.fillStyle="#fff";ctx.font="1000 22px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ВЫ",ax,ay+72);
+     ctx.beginPath();ctx.roundRect(ax-48,ay+62,96,42,14);ctx.fill();ctx.stroke();
+     ctx.fillStyle="#fff";ctx.font="1000 27px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ВЫ",ax,ay+72);
     }
-    if(fraction>.12){ctx.fillStyle="#fff";ctx.font="900 18px system-ui";ctx.textAlign="center";ctx.shadowColor="#000";ctx.shadowBlur=5;ctx.fillText(Math.round(p.chance)+"%",cx+dx/len*82,cy+dy/len*82);ctx.shadowBlur=0}
    });
    // Разделители рисуются только если реально есть несколько участников.
    if(players.length>1){
@@ -293,27 +263,16 @@
     // До статуса result интерфейс не выводит никаких данных о нём.
     const target=winnerTarget(players,total,rotation,latest.round_id);
     puck.route=makeRoute(target,latest.round_id);
-    if(latest.status==="result"){
-     const finalPos=routePosition(puck.route,10);
-     puck.x=finalPos.x;puck.y=finalPos.y;puck.stopped=true;
-    }
+
    }
-   if(latest.status==="rolling"&&!puck.stopped&&puck.route){
-    const duration=puck.route?.duration||10;
+   if((latest.status==="rolling"||latest.status==="result")&&!puck.stopped&&puck.route){
+    const duration=puck.route.duration||10;
     const serverNow=Date.now()/1000-(Number(latest.clientServerOffset)||0);
     const startAt=Number(latest.rollStartedAt)||((Number(latest.ends_at)||serverNow+duration)-duration);
     const elapsed=Math.max(0,Math.min(duration,serverNow-startAt));
     const pos=routePosition(puck.route,elapsed);
     puck.x=pos.x;puck.y=pos.y;
-    if(elapsed>=duration){
-     const finalPos=routePosition(puck.route,duration);
-     puck.x=finalPos.x;puck.y=finalPos.y;puck.stopped=true;
-    }
-   }else if(latest.status==="result"&&puck.route){
-    // Polling can first observe the round after it has ended; always snap to
-    // the deterministic final point so the puck and highlighted winner agree.
-    const finalPos=routePosition(puck.route,puck.route.duration||10);
-    puck.x=finalPos.x;puck.y=finalPos.y;puck.stopped=true;
+    if(elapsed>=duration){puck.x=puck.route.to.x;puck.y=puck.route.to.y;puck.stopped=true;}
    }
    ctx.beginPath();ctx.arc(puck.x,puck.y,22,0,Math.PI*2);ctx.fillStyle="#f8fafc";ctx.shadowColor="#020617";ctx.shadowBlur=16;ctx.fill();ctx.shadowBlur=0;
    ctx.beginPath();ctx.arc(puck.x,puck.y,16,0,Math.PI*2);ctx.fillStyle="#111827";ctx.fill();
@@ -355,7 +314,7 @@
   $("arenaBetBtn").textContent=latest.my_bet?"Поставить ещё":"Поставить";
   $("arenaHint").textContent=st==="waiting"?"Если за 5 минут не найдётся второй игрок, присоединится бот GiftezUP со случайной ставкой.":st==="open"?`Можно входить и повышать ставку ещё ${left} сек.`:"Раунд уже запущен. Наблюдай за игрой — ставки закрыты.";
   $("arenaPlayersCount").textContent="("+latest.players.length+")";
-  $("arenaPlayers").innerHTML=latest.players.length?latest.players.map(p=>`<div class="arena-player ${String(p.user_id)===String(latest.my_uid)?"me":""}"><div class="arena-avatar" style="background:${colorFor(p.user_id)}">${p.avatar?`<img src="${escapeHtml(apiUrl(p.avatar))}" alt="" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.textContent='${escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}'">`:escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}</div><div><div class="arena-player-name">${escapeHtml(p.name)} ${String(p.user_id)==="-1"?"· БОТ":String(p.user_id)===String(latest.my_uid)?"· ВЫ":""}</div><div class="arena-player-sub">${p.amount} ★ в банке</div></div><div class="arena-player-right">${p.amount} ★<small>${p.chance.toFixed(2)}% шанс</small></div></div>`).join(""):'<div class="arena-note">Пока участников нет. Сделай первую ставку и пригласи соперника.</div>';
+  $("arenaPlayers").innerHTML=latest.players.length?latest.players.map(p=>`<div class="arena-player ${String(p.user_id)===String(latest.my_uid)?"me":""}"><div class="arena-avatar" style="background:${colorFor(p.user_id)}">${p.avatar?`<img src="${escapeHtml(apiUrl(p.avatar))}" alt="" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.textContent='${escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}'">`:escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}</div><div><div class="arena-player-name">${escapeHtml(p.name)} ${String(p.user_id)==="-1"?"· БОТ":String(p.user_id)===String(latest.my_uid)?"· ВЫ":""}</div><div class="arena-player-sub">${p.amount} ★ в банке</div></div><div class="arena-player-right">${p.amount} ★</div></div>`).join(""):'<div class="arena-note">Пока участников нет. Сделай первую ставку и пригласи соперника.</div>';
   const winnerPlayer=st==="result"?(latest.players||[]).find(p=>String(p.user_id)===String(latest.winner_uid)):null;
   $("arenaWinner").innerHTML=st==="result"?`<div class="arena-winner"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px">${winnerPlayer?.avatar?`<img src="${escapeHtml(apiUrl(winnerPlayer.avatar))}" alt="" referrerpolicy="no-referrer" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #facc15">`:""}<span>🏆 ${escapeHtml(latest.winner_name||winnerPlayer?.name||"Игрок")}</span></div><div>Выигрыш: ${Number(latest.pot||0)} ★</div></div>`:"";
   draw();
@@ -369,20 +328,28 @@
   try{
    const next=await request("/api/arena/state");
    next.clientServerOffset=Date.now()/1000-Number(next.server_time||Date.now()/1000);
-   if(next.status==="rolling")next.rollStartedAt=Number(next.ends_at)-10;
+   if(next.status==="rolling")next.rollStartedAt=Number(next.roll_started_at)||Number(next.ends_at)-10;
+   else if(next.status==="result")next.rollStartedAt=Number(next.roll_started_at)||Number(next.ends_at)-12.5;
    latest=next;render();
   }catch(e){$("arenaStatus").textContent=e.message}
  }
- $("arenaAmount").addEventListener("input",()=>{
-  const field=$("arenaAmount");
-  const clean=field.value.replace(/\D/g,"").slice(0,9);
-  if(field.value!==clean)field.value=clean;
+ const amountField=$("arenaAmount");
+ amountField.readOnly=false;
+ amountField.addEventListener("pointerdown",e=>e.stopPropagation());
+ amountField.addEventListener("click",e=>e.stopPropagation());
+ amountField.addEventListener("input",()=>{
+  const field=amountField,clean=field.value.replace(/[^0-9]/g,"").slice(0,9);
+  if(field.value!==clean){const pos=field.selectionStart;field.value=clean;try{field.setSelectionRange(pos,pos)}catch(_){}}
+ });
+ amountField.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||["Backspace","Delete","ArrowLeft","ArrowRight","Home","End","Tab","Enter"].includes(e.key))return;
+  if(!/^[0-9]$/.test(e.key))e.preventDefault();
  });
  $("arenaBetBtn").addEventListener("click",async()=>{
   if(busy)return;const amount=Math.floor(Number($("arenaAmount").value));
   if(!Number.isFinite(amount)||amount<1){toast("Минимальная ставка — 1 звезда");return}
   busy=true;$("arenaBetBtn").disabled=true;
-  try{await request("/api/arena/bet",{amount});$("arenaAmount").value="1";await refresh();toast("Ставка принята")}
+  try{await request("/api/arena/bet",{amount});await refresh();toast("Ставка принята")}
   catch(e){toast(e.message);await refresh()}finally{busy=false;render()}
  });
  async function boot(){
