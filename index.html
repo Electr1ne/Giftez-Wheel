@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GiftezUp — Кейсы и игры</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261209-violet-blue" />
+  <link rel="stylesheet" href="assets/styles.css?v=20261210-arena-soon-fix" />
   <style>
     .popit-tile-art {
       width: clamp(92px, 27vw, 124px) !important;
@@ -389,6 +389,7 @@
                 <div class="home-game-art"><img src="./arena.png" alt="" /></div>
                 <div class="home-game-shade"></div>
                 <div class="home-game-name">Арена</div>
+                <span class="home-arena-soon" hidden>🏒 Скоро</span>
               </a>
             </div>
           </section>
@@ -396,20 +397,29 @@
       }
 
       async function applyArenaVisibility() {
+        const card = document.querySelector(".home-game-arena");
+        if (!card) return;
+        const setVisibility = (visible) => {
+          const badge = card.querySelector(".home-arena-soon");
+          card.classList.toggle("is-coming-soon", !visible);
+          card.setAttribute("aria-label", visible ? "Арена" : "Арена — скоро");
+          card.setAttribute("aria-disabled", visible ? "false" : "true");
+          if (badge) badge.hidden = !!visible;
+          card.style.pointerEvents = visible ? "" : "none";
+          if (visible) card.setAttribute("href", "arena.html");
+          else card.removeAttribute("href");
+        };
         try {
           const r = await fetch(apiUrl("/api/arena/visibility"), {
             method: "POST", cache: "no-store", headers: {"Content-Type":"application/json"},
             body: JSON.stringify({initData: window.Telegram?.WebApp?.initData || ""})
           });
+          if (!r.ok) throw new Error("visibility request failed");
           const d = await r.json();
-          const card = document.querySelector(".home-game-arena");
-          const section = card ? card.closest("section") : null;
-          if (section) section.style.display = d && d.visible ? "" : "none";
+          setVisibility(!!(d && d.visible));
         } catch (e) {
-          // Fail closed: пока статус публикации неизвестен, не показываем новую Арену.
-          const card = document.querySelector(".home-game-arena");
-          const section = card ? card.closest("section") : null;
-          if (section) section.style.display = "none";
+          // Пока статус неизвестен, оставляем карточку на месте, но не открываем игру.
+          setVisibility(false);
         }
       }
 
