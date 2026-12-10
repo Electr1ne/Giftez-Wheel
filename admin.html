@@ -461,12 +461,14 @@
         </div>
         <div class="grid-2">
           <label class="row-sub">Ожидание, секунд<input type="number" min="1" max="3600" class="field-input field-sm" id="arenaBotWait" value="300" style="width:100%;margin-top:5px"></label>
-          <label class="row-sub">Шанс ставки выше, %<input type="number" min="0" max="100" class="field-input field-sm" id="arenaBotHigherChance" value="75" style="width:100%;margin-top:5px"></label>
-          <label class="row-sub">Максимальный множитель<input type="number" min="1" max="20" class="field-input field-sm" id="arenaBotMultiplier" value="3" style="width:100%;margin-top:5px"></label>
-          <label class="row-sub">Минимальная ставка, ★<input type="number" min="1" max="100000" class="field-input field-sm" id="arenaBotMinStake" value="1" style="width:100%;margin-top:5px"></label>
-          <label class="row-sub">Максимальная ставка, ★<input type="number" min="1" max="100000" class="field-input field-sm" id="arenaBotMaxStake" value="1000" style="width:100%;margin-top:5px"></label>
+          <label class="row-sub">Шанс повышения, %<input type="number" min="0" max="100" step="1" class="field-input field-sm" id="arenaBotUpgradeChance" value="0" style="width:100%;margin-top:5px"></label>
+          <label class="row-sub">Максимальный множитель к ставке игрока<input type="number" min="1" max="100" step="1" class="field-input field-sm" id="arenaBotMaxMultiplier" value="2" step="0.1" style="width:100%;margin-top:5px"></label>
+          <label class="row-sub">Минимальная ставка бота, ★<input type="number" min="1" max="100000000" step="1" class="field-input field-sm" id="arenaBotMinBet" value="1" style="width:100%;margin-top:5px"></label>
+          <label class="row-sub">Максимальная ставка бота, ★<input type="number" min="1" max="100000000" step="1" class="field-input field-sm" id="arenaBotMaxBet" value="100000" style="width:100%;margin-top:5px"></label>
+          <label class="row-sub">Минимум от ставки игрока, %<input type="number" min="1" max="1000" step="1" class="field-input field-sm" id="arenaBotMinPercent" value="60" style="width:100%;margin-top:5px"></label>
+          <label class="row-sub">Максимум от ставки игрока, %<input type="number" min="1" max="1000" step="1" class="field-input field-sm" id="arenaBotMaxPercent" value="150" style="width:100%;margin-top:5px"></label>
         </div>
-        <div class="row-sub">Ставка бота виртуальная: она не списывается с баланса. При ставке игрока 1 ★ бот не может поставить меньше минимальной ставки.</div>
+        <div class="row-sub">Бот выбирает процент от ставки игрока, а с указанным шансом повышает рассчитанную сумму. Итог всегда ограничен минимальной/максимальной ставкой в звёздах и максимальным множителем от ставки игрока. Если минимум выше допустимого множителя для ставки игрока, бот пропускает подключение. Виртуальная ставка бота не списывается с баланса.</div>
         <button type="button" class="btn-main btn-sm-act" id="arenaBotSave">Сохранить настройки бота</button>
         <div class="row-sub" id="arenaBotSaveStatus">Загрузка настроек...</div>
       </div>
@@ -796,10 +798,12 @@
         const c = d.settings;
         arenaBotEnabled = Boolean(c.enabled);
         document.getElementById("arenaBotWait").value = c.wait_seconds;
-        document.getElementById("arenaBotHigherChance").value = c.higher_chance;
-        document.getElementById("arenaBotMultiplier").value = c.max_multiplier;
-        document.getElementById("arenaBotMinStake").value = c.min_stake;
-        document.getElementById("arenaBotMaxStake").value = c.max_stake;
+        document.getElementById("arenaBotUpgradeChance").value = c.upgrade_chance;
+        document.getElementById("arenaBotMaxMultiplier").value = c.max_multiplier;
+        document.getElementById("arenaBotMinBet").value = c.min_bet;
+        document.getElementById("arenaBotMaxBet").value = c.max_bet;
+        document.getElementById("arenaBotMinPercent").value = c.min_percent;
+        document.getElementById("arenaBotMaxPercent").value = c.max_percent;
         document.getElementById("arenaBotSaveStatus").textContent = `Текущие настройки загружены · ожидание ${c.wait_seconds} сек.`;
         paintArenaBotEnabled();
       }
@@ -809,12 +813,28 @@
         const payload = {
           enabled: arenaBotEnabled,
           wait_seconds: document.getElementById("arenaBotWait").value,
-          higher_chance: document.getElementById("arenaBotHigherChance").value,
-          max_multiplier: document.getElementById("arenaBotMultiplier").value,
-          min_stake: document.getElementById("arenaBotMinStake").value,
-          max_stake: document.getElementById("arenaBotMaxStake").value
+          upgrade_chance: document.getElementById("arenaBotUpgradeChance").value,
+          max_multiplier: document.getElementById("arenaBotMaxMultiplier").value,
+          min_bet: document.getElementById("arenaBotMinBet").value,
+          max_bet: document.getElementById("arenaBotMaxBet").value,
+          min_percent: document.getElementById("arenaBotMinPercent").value,
+          max_percent: document.getElementById("arenaBotMaxPercent").value
         };
-        if (Object.values(payload).slice(1).some(v => !Number.isFinite(Number(v)) || Number(v) < 0)) { toast("Проверь значения настроек бота"); return; }
+        const minPercent = Number(payload.min_percent);
+        const maxPercent = Number(payload.max_percent);
+        const minBet = Number(payload.min_bet);
+        const maxBet = Number(payload.max_bet);
+        const chance = Number(payload.upgrade_chance);
+        const multiplier = Number(payload.max_multiplier);
+        if (!Number.isFinite(Number(payload.wait_seconds)) || Number(payload.wait_seconds) < 1 || Number(payload.wait_seconds) > 3600 ||
+            !Number.isInteger(chance) || chance < 0 || chance > 100 ||
+            !Number.isFinite(multiplier) || multiplier < 1 || multiplier > 100 ||
+            !Number.isInteger(minBet) || !Number.isInteger(maxBet) || minBet < 1 || maxBet > 100000000 || minBet > maxBet ||
+            !Number.isInteger(minPercent) || !Number.isInteger(maxPercent) ||
+            minPercent < 1 || maxPercent > 1000 || minPercent > maxPercent) {
+          toast("Проверь настройки: шанс 0–100%, множитель 1–100, ставки и проценты — в допустимых диапазонах");
+          return;
+        }
         btn.disabled = true;
         const d = await adminPost("/api/admin/arena_bot/save", payload);
         btn.disabled = false;

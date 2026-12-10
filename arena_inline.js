@@ -3,7 +3,7 @@
  const tg=window.Telegram?.WebApp;
  if(tg) tg.ready();
  let initData=tg?.initData||"";
- let latest=null, busy=false, lastRound=0, puck={x:360,y:360,last:0,activeRound:null,route:null,stopped:false};
+ let latest=null, busy=false, puck={x:360,y:360,last:0,activeRound:null,route:null,stopped:false};
  const canvas=document.getElementById("arenaCanvas"),ctx=canvas.getContext("2d");
  const colors=["#38bdf8","#34d399","#fb7185","#fbbf24","#a78bfa","#22d3ee","#f97316","#e879f9","#84cc16","#60a5fa","#f472b6","#2dd4bf"];
  const avatarImages=new Map();
@@ -172,12 +172,15 @@
   // Подсветка вычисляется по фактическим координатам шайбы, не по победителю.
   if(latest?.status==="rolling"||latest?.status==="result"){
    if(puck.activeRound!==latest.round_id){
-    puck.activeRound=latest.round_id;puck.x=360;puck.y=360;puck.stopped=false;
-    // Победитель используется только как скрытая конечная точка маршрута.
-    // До статуса result интерфейс не выводит никаких данных о нём.
-    const target=winnerTarget(players,total,rotation,latest.round_id);
-    puck.route=makeRoute(target,latest.round_id);
-
+    puck.activeRound=latest.round_id;
+    puck.x=360;puck.y=360;puck.stopped=false;
+    // Все клиенты используют один маршрут, сохранённый сервером.
+    // Ранее локальная траектория не совпадала с серверной и шайба прыгала.
+    const serverPoints=Array.isArray(latest.roll_route)?latest.roll_route:[];
+    const validPoints=serverPoints.filter(pt=>Number.isFinite(Number(pt?.x))&&Number.isFinite(Number(pt?.y)));
+    puck.route=validPoints.length>=2
+     ? {points:validPoints.map(pt=>({x:Number(pt.x),y:Number(pt.y)})),duration:10,to:{x:Number(validPoints[validPoints.length-1].x),y:Number(validPoints[validPoints.length-1].y)}}
+     : null;
    }
    if((latest.status==="rolling"||latest.status==="result")&&!puck.stopped&&puck.route){
     const duration=puck.route.duration||10;
@@ -217,8 +220,9 @@
  }
  function render(){
   if(!latest)return;
-  const st=latest.status, now=Date.now()/1000+(latest.server_time-Date.now()/1000);
-  const left=Math.max(0,Math.ceil(latest.ends_at-Date.now()/1000));
+  const st=latest.status;
+  const serverNow=Date.now()/1000-(Number(latest.clientServerOffset)||0);
+  const left=Math.max(0,Math.ceil(Number(latest.ends_at||0)-serverNow));
   const labels={waiting:"Ожидание игроков",open:"Приём ставок · "+left+"с",locked:"Ставки закрыты · "+left+"с",rolling:"Шайба в игре",result:"Победитель определён"};
   $("arenaStatus").textContent=labels[st]||"Арена";
   $("arenaPot").textContent=latest.pot+" ★";$("arenaBalance").textContent=latest.balance+" ★";
@@ -230,7 +234,7 @@
   $("arenaPlayersCount").textContent="("+latest.players.length+")";
   $("arenaPlayers").innerHTML=latest.players.length?latest.players.map(p=>`<div class="arena-player ${String(p.user_id)===String(latest.my_uid)?"me":""}"><div class="arena-avatar" style="background:${colorFor(p.user_id)}">${p.avatar?`<img src="${escapeHtml(apiUrl(p.avatar))}" alt="" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.textContent='${escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}'">`:escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}</div><div><div class="arena-player-name">${escapeHtml(p.name)} ${String(p.user_id)==="-1"?"· БОТ":String(p.user_id)===String(latest.my_uid)?"· ВЫ":""}</div><div class="arena-player-sub">${p.amount} ★ в банке</div></div><div class="arena-player-right">${p.amount} ★</div></div>`).join(""):'<div class="arena-note">Пока участников нет. Сделай первую ставку и пригласи соперника.</div>';
   const winnerPlayer=st==="result"?(latest.players||[]).find(p=>String(p.user_id)===String(latest.winner_uid)):null;
-  $("arenaWinner").innerHTML=st==="result"?`<div class="arena-winner"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px">${winnerPlayer?.avatar?`<img src="${escapeHtml(apiUrl(winnerPlayer.avatar))}" alt="" referrerpolicy="no-referrer" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #facc15">`:""}<span>🏆 ${escapeHtml(latest.winner_name||winnerPlayer?.name||"Игрок")}</span></div><div>Выигрыш: ${Number(latest.pot||0)} ★</div></div>`:"";
+  $("arenaWinner").innerHTML=st==="result"?`<div class="arena-winner"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px">${winnerPlayer?.avatar?`<img src="${escapeHtml(apiUrl(winnerPlayer.avatar))}" alt="" referrerpolicy="no-referrer" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #facc15">`:""}<span>🏆 ${escapeHtml(latest.winner_name||winnerPlayer?.name||"Игрок")}</span></div><div class="arena-winner-payout">Забрал банк: ${Number(latest.pot||0).toLocaleString("ru-RU")} ★</div></div>`:"";
   draw();
  }
  function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
