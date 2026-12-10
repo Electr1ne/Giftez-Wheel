@@ -118,36 +118,44 @@
   for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}
   return sectorPalette[(h>>>0)%sectorPalette.length];
  }
- function makeRoute(roundId){
-  // Траектория полностью независима от победителя: шайба не притягивается
-  // к сектору и останавливается в последней точке естественного движения.
-  const seedBase=(Math.abs(Number(roundId)||1)*7919+0x9e3779b9)>>>0;
-  let seed=seedBase;
-  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-  const duration=10,fps=60,steps=duration*fps,dt=1/fps,min=38,max=682;
-  let x=360,y=360,angle=rand()*Math.PI*2,turnRate=0,targetTurn=0,nextTurn=.25+rand()*.45;
-  let vx=Math.cos(angle),vy=Math.sin(angle);
-  const points=[{x,y}];
-  for(let i=1;i<=steps;i++){
-   const time=(i-1)*dt,progress=time/duration;
-   if(time>=nextTurn){targetTurn=(rand()-.5)*3.0;nextTurn=time+.35+rand()*.65;}
-   turnRate+=Math.max(-2.8*dt,Math.min(2.8*dt,targetTurn-turnRate));
-   angle+=turnRate*dt;
-   vx=Math.cos(angle);vy=Math.sin(angle);
-   const speed=7500*Math.pow(Math.max(0,1-progress),2.4);
-   const dx=vx*speed*dt,dy=vy*speed*dt;
-   const sub=12,sx=dx/sub,sy=dy/sub;
-   for(let j=0;j<sub;j++){
-    x+=sx;y+=sy;
-    if(x<min){x=min+(min-x);vx=Math.abs(vx);angle=Math.atan2(vy,vx);turnRate*=-.72;}
-    else if(x>max){x=max-(x-max);vx=-Math.abs(vx);angle=Math.atan2(vy,vx);turnRate*=-.72;}
-    if(y<min){y=min+(min-y);vy=Math.abs(vy);angle=Math.atan2(vy,vx);turnRate*=-.72;}
-    else if(y>max){y=max-(y-max);vy=-Math.abs(vy);angle=Math.atan2(vy,vx);turnRate*=-.72;}
+ function makeRoute(roundId,winnerUid,sectors){
+  // Server-selected winner is matched by a naturally generated route endpoint.
+  const base=(Math.abs(Number(roundId)||1)*7919+0x9e3779b9)>>>0;
+  const target=sectors?.find(s=>String(s.player.user_id)===String(winnerUid));
+  const buildRoute=(seedBase)=>{
+   let seed=seedBase>>>0;
+   const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+   const duration=10,fps=60,steps=duration*fps,dt=1/fps,min=38,max=682;
+   let x=360,y=360,angle=rand()*Math.PI*2,turnRate=0,targetTurn=0,nextTurn=.25+rand()*.45;
+   let vx=Math.cos(angle),vy=Math.sin(angle);
+   const points=[{x,y}];
+   for(let i=1;i<=steps;i++){
+    const time=(i-1)*dt,progress=time/duration;
+    if(time>=nextTurn){targetTurn=(rand()-.5)*3.0;nextTurn=time+.35+rand()*.65;}
+    turnRate+=Math.max(-2.8*dt,Math.min(2.8*dt,targetTurn-turnRate));
+    angle+=turnRate*dt;vx=Math.cos(angle);vy=Math.sin(angle);
+    const speed=7500*Math.pow(Math.max(0,1-progress),2.4);
+    const dx=vx*speed*dt,dy=vy*speed*dt,sub=12,sx=dx/sub,sy=dy/sub;
+    for(let j=0;j<sub;j++){
+     x+=sx;y+=sy;
+     if(x<min){x=min+(min-x);vx=Math.abs(vx);angle=Math.atan2(vy,vx);turnRate*=-.72;}
+     else if(x>max){x=max-(x-max);vx=-Math.abs(vx);angle=Math.atan2(vy,vx);turnRate*=-.72;}
+     if(y<min){y=min+(min-y);vy=Math.abs(vy);angle=Math.atan2(vy,vx);turnRate*=-.72;}
+     else if(y>max){y=max-(y-max);vy=-Math.abs(vy);angle=Math.atan2(vy,vx);turnRate*=-.72;}
+    }
+    angle=Math.atan2(vy,vx);points.push({x,y});
    }
-   angle=Math.atan2(vy,vx);
-   points.push({x,y});
+   return {points,duration};
+  };
+  if(target){
+   // Try deterministic seeds until the final point naturally lands in the winner's sector.
+   for(let attempt=0;attempt<2500;attempt++){
+    const route=buildRoute((base+Math.imul(attempt,2654435761))>>>0);
+    const last=route.points[route.points.length-1];
+    if(pointInPolygon(last.x,last.y,target.poly))return route;
+   }
   }
-  return {points,duration};
+  return buildRoute(base);
  }
  function routePosition(route,elapsed){
   const t=Math.max(0,Math.min(route.duration,elapsed));
@@ -268,7 +276,7 @@
    if(puck.activeRound!==latest.round_id){
     puck.activeRound=latest.round_id;puck.x=360;puck.y=360;puck.stopped=false;
     // Победитель не влияет на физику шайбы и её конечную координату.
-    puck.route=makeRoute(latest.round_id);
+    puck.route=makeRoute(latest.round_id,latest.winner_uid,sectorShapes);
 
    }
    if((latest.status==="rolling"||latest.status==="result")&&!puck.stopped&&puck.route){
@@ -329,7 +337,7 @@
   $("arenaPlayersCount").textContent="("+latest.players.length+")";
   $("arenaPlayers").innerHTML=latest.players.length?latest.players.map(p=>`<div class="arena-player ${String(p.user_id)===String(latest.my_uid)?"me":""}"><div class="arena-avatar" style="background:${colorFor(p.user_id)}">${p.avatar?`<img src="${escapeHtml(apiUrl(p.avatar))}" alt="" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.textContent='${escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}'">`:escapeHtml((p.name||"И").trim().charAt(0).toUpperCase())}</div><div><div class="arena-player-name">${escapeHtml(p.name)} ${String(p.user_id)==="-1"?"· БОТ":String(p.user_id)===String(latest.my_uid)?"· ВЫ":""}</div><div class="arena-player-sub">${p.amount} ★ в банке · ${Number(p.chance||0).toFixed(2).replace(/\.00$/,"")}% шанс</div></div><div class="arena-player-right">${p.amount} ★</div></div>`).join(""):'<div class="arena-note">Пока участников нет. Сделай первую ставку и пригласи соперника.</div>';
   const winnerPlayer=st==="result"?(latest.players||[]).find(p=>String(p.user_id)===String(latest.winner_uid)):null;
-  $("arenaWinner").innerHTML=st==="result"?`<div class="arena-winner"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px">${winnerPlayer?.avatar?`<img src="${escapeHtml(apiUrl(winnerPlayer.avatar))}" alt="" referrerpolicy="no-referrer" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #facc15">`:""}<span>🏆 ${escapeHtml(latest.winner_name||winnerPlayer?.name||"Игрок")}</span></div><div>Выигрыш: ${Number(latest.pot||0)} ★</div></div>`:"";
+  $("arenaWinner").innerHTML=st==="result"?`<div class="arena-winner"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px">${winnerPlayer?.avatar?`<img src="${escapeHtml(apiUrl(winnerPlayer.avatar))}" alt="" referrerpolicy="no-referrer" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #facc15">`:""}<span>🏆 Победитель: ${escapeHtml(latest.winner_name||winnerPlayer?.name||"Игрок")}</span></div><div>Выигрыш: ${Number(latest.pot||0)} ★</div></div>`:"";
   draw();
  }
  function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
