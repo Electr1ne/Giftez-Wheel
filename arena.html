@@ -227,7 +227,9 @@
     ctx.fillStyle=col;ctx.globalAlpha=.42;ctx.fill();ctx.globalAlpha=1;
     
     const mid=(a+b)/2, pos=pointAt(mid), dx=pos[0]-cx,dy=pos[1]-cy,len=Math.hypot(dx,dy)||1;
-    const ax=cx+dx/len*164,ay=cy+dy/len*164;
+    // Позицию аватара держим внутри поля, чтобы подпись не обрезалась краем canvas.
+    const ax=Math.max(78,Math.min(642,cx+dx/len*164));
+    const ay=Math.max(78,Math.min(570,cy+dy/len*164));
     ctx.beginPath();ctx.arc(ax,ay,61,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
     ctx.lineWidth=isMe?7:5;ctx.strokeStyle="rgba(255,255,255,.96)";ctx.stroke();
     const avatarImg=getAvatar(p.avatar);
@@ -237,9 +239,15 @@
      ctx.fillStyle="#071426";ctx.font="950 34px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(initials(p.name),ax,ay);
     }
     if(isMe){
-     ctx.fillStyle="#071426";ctx.strokeStyle="#fff";ctx.lineWidth=1.5;
-     ctx.beginPath();ctx.roundRect(ax-48,ay+62,96,42,14);ctx.fill();ctx.stroke();
-     ctx.fillStyle="#fff";ctx.font="1000 27px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ВЫ",ax,ay+72);
+     const badgeW=112,badgeH=34;
+     const badgeX=Math.max(8,Math.min(720-badgeW-8,ax-badgeW/2));
+     const badgeY=Math.max(8,Math.min(720-badgeH-8,ay+59));
+     ctx.save();
+     ctx.fillStyle="#071426";ctx.strokeStyle="#fff";ctx.lineWidth=2;
+     ctx.shadowColor="rgba(0,0,0,.55)";ctx.shadowBlur=8;
+     ctx.beginPath();ctx.roundRect(badgeX,badgeY,badgeW,badgeH,12);ctx.fill();ctx.stroke();
+     ctx.shadowBlur=0;ctx.fillStyle="#fff";ctx.font="1000 23px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ВЫ",badgeX+badgeW/2,badgeY+badgeH/2);
+     ctx.restore();
     }
    });
    // Разделители рисуются только если реально есть несколько участников.
@@ -268,11 +276,18 @@
    if((latest.status==="rolling"||latest.status==="result")&&!puck.stopped&&puck.route){
     const duration=puck.route.duration||10;
     const serverNow=Date.now()/1000-(Number(latest.clientServerOffset)||0);
+    // Важно: одна и та же точка старта для rolling и result.
+    // Раньше fallback для result был на 2.5 секунды раньше, из-за чего
+    // при смене статуса elapsed прыгал вперёд и шайба телепортировалась.
     const startAt=Number(latest.rollStartedAt)||((Number(latest.ends_at)||serverNow+duration)-duration);
     const elapsed=Math.max(0,Math.min(duration,serverNow-startAt));
     const pos=routePosition(puck.route,elapsed);
     puck.x=pos.x;puck.y=pos.y;
-    if(elapsed>=duration){puck.x=puck.route.to.x;puck.y=puck.route.to.y;puck.stopped=true;}
+    if(elapsed>=duration){
+     // Оставляем шайбу ровно в последней рассчитанной позиции маршрута.
+     // Никакого отдельного snap/переноса к winnerTarget после завершения.
+     puck.stopped=true;
+    }
    }
    ctx.beginPath();ctx.arc(puck.x,puck.y,22,0,Math.PI*2);ctx.fillStyle="#f8fafc";ctx.shadowColor="#020617";ctx.shadowBlur=16;ctx.fill();ctx.shadowBlur=0;
    ctx.beginPath();ctx.arc(puck.x,puck.y,16,0,Math.PI*2);ctx.fillStyle="#111827";ctx.fill();
@@ -328,8 +343,10 @@
   try{
    const next=await request("/api/arena/state");
    next.clientServerOffset=Date.now()/1000-Number(next.server_time||Date.now()/1000);
-   if(next.status==="rolling")next.rollStartedAt=Number(next.roll_started_at)||Number(next.ends_at)-10;
-   else if(next.status==="result")next.rollStartedAt=Number(next.roll_started_at)||Number(next.ends_at)-12.5;
+   if(next.status==="rolling"||next.status==="result"){
+    // Единый fallback для обоих статусов — исключает скачок времени при result.
+    next.rollStartedAt=Number(next.roll_started_at)||Number(next.ends_at)-10;
+   }
    latest=next;render();
   }catch(e){$("arenaStatus").textContent=e.message}
  }

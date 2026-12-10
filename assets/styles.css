@@ -2432,22 +2432,37 @@ body.rz-cases .case-card-link {
 }
 body.rz-cases .case-card-link:first-child {
   grid-column:1 / -1;
-  min-height: 142px;
+  min-height:156px;
   display:grid;
-  grid-template-columns: minmax(0,1fr) 42%;
+  grid-template-columns:minmax(0,1fr) minmax(112px,34%);
   grid-template-rows:auto 1fr auto;
   align-items:center;
-  padding:14px 16px;
+  column-gap:12px;
+  padding:16px 18px;
+  overflow:hidden;
   background:
-    radial-gradient(circle at 78% 45%,rgba(71,164,255,.55),transparent 32%),
-    linear-gradient(115deg,#19428f,#242078 65%,#111b4d);
+    radial-gradient(circle at 82% 48%,rgba(96,190,255,.48),transparent 34%),
+    linear-gradient(115deg,#123b78 0%,#1d286d 58%,#101943 100%);
+  border:1px solid rgba(125,190,255,.52);
+  box-shadow:0 12px 28px rgba(14,39,105,.34),inset 0 1px rgba(255,255,255,.14);
 }
 body.rz-cases .case-card-link:first-child .case-art {
-  grid-column:2; grid-row:1 / 4; width:100%; height:112px; margin:0;
+  grid-column:2; grid-row:1 / 4; width:100%; height:126px; margin:0;
+  border-radius:20px; background:rgba(5,14,43,.34); border:1px solid rgba(255,255,255,.14);
 }
+body.rz-cases .case-card-link:first-child .case-art img { width: min(100%,118px); height:118px; }
 body.rz-cases .case-card-link:first-child .case-name,
 body.rz-cases .case-card-link:first-child .case-limit-line,
-body.rz-cases .case-card-link:first-child .case-btn-pill { grid-column:1; }
+body.rz-cases .case-card-link:first-child .case-btn-pill { grid-column:1; justify-self:start; text-align:left; }
+body.rz-cases .case-card-link:first-child .case-tag { top:10px; left:12px; z-index:2; }
+body.rz-cases .case-card-link:first-child .case-name { align-self:end; padding-top:20px; font-size:18px; }
+body.rz-cases .case-card-link:first-child .case-limit-line { margin-top:3px; }
+body.rz-cases .case-card-link:first-child .case-btn-pill { min-width:118px; text-align:center; }
+@media (max-width:380px) {
+  body.rz-cases .case-card-link:first-child { grid-template-columns:minmax(0,1fr) 108px; padding:13px; column-gap:8px; }
+  body.rz-cases .case-card-link:first-child .case-art { height:104px; }
+  body.rz-cases .case-card-link:first-child .case-art img { height:98px; }
+}
 body.rz-cases .case-card-link .case-art { height:104px; }
 body.rz-cases .case-card-link .case-art img { max-height:100%; object-fit:contain; filter:drop-shadow(0 8px 12px rgba(61,137,255,.4)); }
 body.rz-cases .case-card-link .case-name { font-size:15px; font-weight:900; }
