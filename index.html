@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GiftezUp — Кейсы и игры</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261210-arena-soon-fix" />
+  <link rel="stylesheet" href="assets/styles.css?v=20261210-arena-v8" />
   <style>
     .popit-tile-art {
       width: clamp(92px, 27vw, 124px) !important;
@@ -384,12 +384,14 @@
             <div class="home-section-head">
               <div class="home-section-title"><span class="home-section-emoji">🏆</span><span>Против игроков</span></div>
             </div>
-            <div class="home-feature-grid">
-              <a class="home-game-card home-game-arena" href="arena.html" aria-label="Арена">
-                <div class="home-game-art"><img src="./arena.png" alt="" /></div>
-                <div class="home-game-shade"></div>
-                <div class="home-game-name">Арена</div>
-                <span class="home-arena-soon" hidden>🏒 Скоро</span>
+            <div class="home-arena-list">
+              <a class="home-soon-card home-arena-card" href="arena.html" aria-label="Арена">
+                <div class="home-soon-icon home-arena-icon">🏒</div>
+                <div class="home-soon-copy">
+                  <b class="home-arena-title">Арена</b>
+                  <span class="home-arena-description">Против игроков</span>
+                </div>
+                <span class="home-soon-pill home-arena-pill">Открыть</span>
               </a>
             </div>
           </section>
@@ -397,17 +399,35 @@
       }
 
       async function applyArenaVisibility() {
-        const card = document.querySelector(".home-game-arena");
+        const card = document.querySelector(".home-arena-card");
         if (!card) return;
+        const title = card.querySelector(".home-arena-title");
+        const description = card.querySelector(".home-arena-description");
+        const pill = card.querySelector(".home-arena-pill");
+        const icon = card.querySelector(".home-arena-icon");
         const setVisibility = (visible) => {
-          const badge = card.querySelector(".home-arena-soon");
-          card.classList.toggle("is-coming-soon", !visible);
-          card.setAttribute("aria-label", visible ? "Арена" : "Арена — скоро");
-          card.setAttribute("aria-disabled", visible ? "false" : "true");
-          if (badge) badge.hidden = !!visible;
-          card.style.pointerEvents = visible ? "" : "none";
-          if (visible) card.setAttribute("href", "arena.html");
-          else card.removeAttribute("href");
+          if (visible) {
+            title.textContent = "Арена";
+            description.textContent = "Против игроков";
+            pill.textContent = "Открыть";
+            icon.textContent = "🏒";
+            card.href = "arena.html";
+            card.setAttribute("aria-label", "Арена — против игроков");
+            card.setAttribute("aria-disabled", "false");
+            card.style.pointerEvents = "";
+            card.classList.remove("is-coming-soon");
+          } else {
+            // Для обычных игроков скрытый режим выглядит как обычная карточка «Скоро».
+            title.textContent = "Скоро появится";
+            description.textContent = "Против игроков";
+            pill.textContent = "Скоро";
+            icon.textContent = "🎮";
+            card.removeAttribute("href");
+            card.setAttribute("aria-label", "Скоро появится — против игроков");
+            card.setAttribute("aria-disabled", "true");
+            card.style.pointerEvents = "none";
+            card.classList.add("is-coming-soon");
+          }
         };
         try {
           const r = await fetch(apiUrl("/api/arena/visibility"), {
@@ -418,7 +438,7 @@
           const d = await r.json();
           setVisibility(!!(d && d.visible));
         } catch (e) {
-          // Пока статус неизвестен, оставляем карточку на месте, но не открываем игру.
+          // При недоступном API не раскрываем скрытый режим и не даём открыть его.
           setVisibility(false);
         }
       }

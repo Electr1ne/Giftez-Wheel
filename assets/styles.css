@@ -2507,3 +2507,12 @@ body.redesign-inner {
 .home-game-arena .home-arena-soon { position:absolute; z-index:4; top:12px; right:12px; display:inline-flex; align-items:center; justify-content:center; padding:7px 11px; border:1px solid rgba(196,181,253,.5); border-radius:999px; background:rgba(20,18,48,.88); color:#ddd6fe; font-size:11px; font-weight:950; box-shadow:0 5px 16px rgba(0,0,0,.3); backdrop-filter:blur(8px); }
 .home-game-arena .home-arena-soon[hidden] { display:none; }
 .home-game-arena.is-coming-soon:active { transform:none; filter:saturate(.72); }
+
+/* Arena uses the same compact upcoming-game tile as the quick games section. */
+.home-arena-card { min-width:0; }
+.home-arena-card.is-coming-soon { cursor:default; filter:saturate(.88); }
+.home-arena-card.is-coming-soon:active { transform:none; filter:saturate(.88); }
+.home-arena-card .home-arena-pill { color:#c4b5fd; background:rgba(124,92,220,.16); border-color:rgba(196,181,253,.32); }
+
+.home-arena-list { display:flex; flex-direction:column; gap:11px; width:100%; }
+.home-arena-list .home-arena-card { width:100%; }

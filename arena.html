@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>GiftezUp — Арена</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="assets/styles.css?v=20261210-arena-physics-v7" />
+<link rel="stylesheet" href="assets/styles.css?v=20261210-arena-physics-v8" />
 <style>
 .arena-wrap{display:flex;flex-direction:column;gap:12px}
 .arena-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -19,7 +19,7 @@
 .arena-stat b{display:block;color:#fff;font-size:18px;margin-top:3px;font-weight:950}
 .arena-betbox{padding:12px;border-radius:17px;background:rgba(10,18,34,.9);border:1px solid rgba(148,197,255,.2);display:flex;flex-direction:column;gap:9px}
 .arena-inputrow{display:flex;gap:8px}
-.arena-inputrow input{flex:1;min-width:0;height:44px;border-radius:12px;background:#060b16;border:1px solid rgba(125,211,252,.28);padding:0 12px;color:#fff;font-size:17px;font-weight:900;outline:none}
+.arena-inputrow input{flex:1;min-width:0;height:44px;appearance:none;-webkit-appearance:none;border-radius:12px;background:#060b16;border:1px solid rgba(125,211,252,.28);padding:0 12px;color:#fff;font-size:17px;font-weight:900;outline:none}
 .arena-betbtn{height:44px;padding:0 17px;border:0;border-radius:12px;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff;font-weight:900;font-size:14px}
 .arena-betbtn:disabled{opacity:.42}
 .arena-note{font-size:11px;color:#9fb3d1;line-height:1.4}
@@ -60,7 +60,7 @@
   </div>
   <div class="arena-betbox">
    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:13px">Твоя ставка</b><span class="arena-note" id="arenaMyBet">Пока не участвуешь</span></div>
-   <div class="arena-inputrow"><input id="arenaAmount" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Сумма ставки в звёздах"><button class="arena-betbtn" id="arenaBetBtn">Поставить</button></div>
+   <div class="arena-inputrow"><input id="arenaAmount" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" value="1" aria-label="Сумма ставки в звёздах"><button class="arena-betbtn" id="arenaBetBtn">Поставить</button></div>
    <div class="arena-note" id="arenaHint">Минимальная ставка — 1 ★. После входа можно увеличивать ставку до закрытия приёма.</div>
   </div>
   <div class="arena-section-title">Участники <span id="arenaPlayersCount" style="color:#7dd3fc">0</span></div>
@@ -118,65 +118,104 @@
   for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}
   return sectorPalette[(h>>>0)%sectorPalette.length];
  }
- function winnerTarget(players,total,rotation){
+ function winnerTarget(players,total,rotation,roundId){
   const winner=players.find(p=>String(p.user_id)===String(latest?.winner_uid));
-  if(!winner||!total)return {x:360,y:360};
+  if(!winner||!total)return {x:360,y:360,nearEdge:false};
   const perimeter=[[360,12],[708,12],[708,360],[708,708],[360,708],[12,708],[12,360],[12,12]];
-  let before=0;for(const p of players){if(p===winner)break;before+=Number(p.amount||0)}
-  const mid=((before+Number(winner.amount||0)/2)/total)*perimeter.length+rotation;
-  const k=((mid%perimeter.length)+perimeter.length)%perimeter.length,i=Math.floor(k),f=k-i,A=perimeter[i],B=perimeter[(i+1)%perimeter.length];
+  let before=0;
+  for(const p of players){if(String(p.user_id)===String(winner.user_id))break;before+=Number(p.amount||0)}
+  const fraction=Number(winner.amount||0)/total;
+  // Иногда выбираем точку рядом с границей сектора — шайба может «байтить»,
+  // но конечная координата всегда остаётся внутри сектора победителя.
+  let seed=(Math.abs(Number(roundId)||1)*2654435761)>>>0;
+  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  const nearEdge=rand()<.24;
+  const edgePart=nearEdge?(rand()<.5?.055:.945):(.38+rand()*.24);
+  const t=(before/total+fraction*edgePart)*perimeter.length+rotation;
+  const k=((t%perimeter.length)+perimeter.length)%perimeter.length;
+  const i=Math.floor(k),f=k-i,A=perimeter[i],B=perimeter[(i+1)%perimeter.length];
   const edgeX=A[0]+(B[0]-A[0])*f,edgeY=A[1]+(B[1]-A[1])*f;
-  return {x:360+(edgeX-360)*.62,y:360+(edgeY-360)*.62};
+  const radius=nearEdge ? 0.79 : 0.66;
+  return {x:360+(edgeX-360)*radius,y:360+(edgeY-360)*radius,nearEdge};
  }
  function makeRoute(target,roundId){
-  // Одинаковая детерминированная физика у всех клиентов.
-  // Стартовая скорость 7 500 px/s, затухание: (1 - progress)^2.4.
-  const seedBase=Math.abs(Number(roundId)||1)*7919+0x9e3779b9;
-  let seed=seedBase>>>0;
+  // Маршрут одинаков у всех клиентов. Интегрируем мелкими подшагами,
+  // чтобы при стартовой скорости 7 500 px/s шайба не перескакивала стенки.
+  const seedBase=(Math.abs(Number(roundId)||1)*7919+0x9e3779b9)>>>0;
+  let seed=seedBase;
   const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-  const duration=10,steps=600,dt=duration/steps;
+  const duration=10, fps=60, steps=duration*fps, dt=1/fps;
   const min=36,max=684,points=[{x:360,y:360}];
   let x=360,y=360,angle=rand()*Math.PI*2;
   let vx=Math.cos(angle),vy=Math.sin(angle);
+  let desiredTurnRate=0,turnRate=0,nextTurnAt=.35+rand()*.35;
+  const transitionTime=8.2,transitionIndex=Math.round(transitionTime*fps);
+  let finalStart=null,finalControl=null;
   for(let i=1;i<=steps;i++){
-   const progress=(i-1)/steps;
-   const speed=7500*Math.pow(1-progress,2.4);
-   // Небольшие управляемые изменения направления создают естественные рикошеты.
-   if(i%24===0){
-    const turn=(rand()-.5)*.72,cs=Math.cos(turn),sn=Math.sin(turn);
-    const nx=vx*cs-vy*sn,ny=vx*sn+vy*cs;vx=nx;vy=ny;
+   const time=(i-1)*dt,progress=time/duration;
+   if(time<transitionTime){
+    const speed=7500*Math.pow(Math.max(0,1-progress),2.4);
+    if(time>=nextTurnAt){
+     desiredTurnRate=(rand()-.5)*2.4;
+     nextTurnAt=time+.32+rand()*.48;
+    }
+    // Повороты не телепортируют направление: угловая скорость меняется плавно.
+    const turnStep=Math.max(-3.2*dt,Math.min(3.2*dt,desiredTurnRate-turnRate));
+    turnRate+=turnStep;
+    angle+=turnRate*dt;
+    vx=Math.cos(angle);vy=Math.sin(angle);
+    const substeps=8,subdt=dt/substeps;
+    for(let sub=0;sub<substeps;sub++){
+     const subProgress=Math.min(1,(time+sub*subdt)/duration);
+     const subSpeed=7500*Math.pow(Math.max(0,1-subProgress),2.4);
+     x+=vx*subSpeed*subdt;y+=vy*subSpeed*subdt;
+     if(x<min){x=min+(min-x);vx=Math.abs(vx);turnRate=-turnRate;angle=Math.atan2(vy,vx)}
+     else if(x>max){x=max-(x-max);vx=-Math.abs(vx);turnRate=-turnRate;angle=Math.atan2(vy,vx)}
+     if(y<min){y=min+(min-y);vy=Math.abs(vy);turnRate=-turnRate;angle=Math.atan2(vy,vx)}
+     else if(y>max){y=max-(y-max);vy=-Math.abs(vy);turnRate=-turnRate;angle=Math.atan2(vy,vx)}
+    }
+    // После нескольких рикошетов синхронизируем направление с отражённой скоростью.
+    angle=Math.atan2(vy,vx);
+    if(i===transitionIndex){
+     finalStart={x,y};
+     const distance=Math.hypot(target.x-x,target.y-y)||1;
+     const remaining=duration-transitionTime;
+     const speedAtTransition=7500*Math.pow(1-transitionTime/duration,2.4);
+     const tangentLength=Math.min(distance*.8,speedAtTransition*remaining/3);
+     finalControl={x:x+vx*tangentLength,y:y+vy*tangentLength};
+    }
+    points.push({x,y});
+   }else{
+    if(!finalStart){
+     finalStart={x,y};const distance=Math.hypot(target.x-x,target.y-y)||1;
+     const remaining=duration-transitionTime;
+     const speedAtTransition=7500*Math.pow(1-transitionTime/duration,2.4);
+     const tangentLength=Math.min(distance*.8,speedAtTransition*remaining/3);
+     finalControl={x:x+vx*tangentLength,y:y+vy*tangentLength};
+    }
+    const u=Math.max(0,Math.min(1,(i-transitionIndex)/(steps-transitionIndex)));
+    const v=1-u;
+    // Кубическая Безье: касательная сохраняется на входе и плавно обнуляется в точке финиша.
+    const c1=finalControl,c2={x:target.x,y:target.y};
+    x=v*v*v*finalStart.x+3*v*v*u*c1.x+3*v*u*u*c2.x+u*u*u*target.x;
+    y=v*v*v*finalStart.y+3*v*v*u*c1.y+3*v*u*u*c2.y+u*u*u*target.y;
+    points.push({x,y});
    }
-   // В последней части шайба плавно направляется к рассчитанной точке финиша.
-   if(progress>.78){
-    const desired=Math.atan2(target.y-y,target.x-x);
-    let current=Math.atan2(vy,vx);
-    let delta=Math.atan2(Math.sin(desired-current),Math.cos(desired-current));
-    const steer=Math.min(1,dt*(1.1+(progress-.78)*8));
-    current+=delta*steer;
-    vx=Math.cos(current);vy=Math.sin(current);
-   }
-   x+=vx*speed*dt;y+=vy*speed*dt;
-   if(x<min){x=min+(min-x);vx=Math.abs(vx)}
-   if(x>max){x=max-(x-max);vx=-Math.abs(vx)}
-   if(y<min){y=min+(min-y);vy=Math.abs(vy)}
-   if(y>max){y=max-(y-max);vy=-Math.abs(vy)}
-   points.push({x,y});
   }
-  // Последний короткий участок гарантированно и плавно приводит шайбу в сектор победителя.
-  const from=points[points.length-1];
-  return {points,from,to:target,duration,guideStart:Math.floor(steps*.88)};
+  points[points.length-1]={x:target.x,y:target.y};
+  return {points,duration,transitionIndex,to:target};
  }
  function routePosition(route,elapsed){
   const t=Math.max(0,Math.min(route.duration,elapsed));
   const idx=t/route.duration*(route.points.length-1);
   const i=Math.min(route.points.length-2,Math.floor(idx)),u=idx-i;
   const a=route.points[i],b=route.points[i+1];
-  let x=a.x+(b.x-a.x)*u,y=a.y+(b.y-a.y)*u;
-  const blend=Math.max(0,Math.min(1,(t-route.duration*.88)/(route.duration*.12)));
-  if(blend>0){
-   const smooth=blend*blend*(3-2*blend);
-   x+=(route.to.x-x)*smooth;y+=(route.to.y-y)*smooth;
-  }
+  // Интерполяция Catmull-Rom сглаживает движение между 60 Гц точками.
+  const p0=route.points[Math.max(0,i-1)],p3=route.points[Math.min(route.points.length-1,i+2)];
+  const u2=u*u,u3=u2*u;
+  const x=.5*((2*a.x)+(-p0.x+b.x)*u+(2*p0.x-5*a.x+4*b.x-p3.x)*u2+(-p0.x+3*a.x-3*b.x+p3.x)*u3);
+  const y=.5*((2*a.y)+(-p0.y+b.y)*u+(2*p0.y-5*a.y+4*b.y-p3.y)*u2+(-p0.y+3*a.y-3*b.y+p3.y)*u3);
+  if(t>=route.duration)return {x:route.to.x,y:route.to.y};
   return {x,y};
  }
   function pointInPolygon(x,y,poly){
@@ -252,7 +291,7 @@
     puck.activeRound=latest.round_id;puck.x=360;puck.y=360;puck.stopped=false;
     // Победитель используется только как скрытая конечная точка маршрута.
     // До статуса result интерфейс не выводит никаких данных о нём.
-    const target=winnerTarget(players,total,rotation);
+    const target=winnerTarget(players,total,rotation,latest.round_id);
     puck.route=makeRoute(target,latest.round_id);
     if(latest.status==="result"){
      const finalPos=routePosition(puck.route,10);
@@ -334,6 +373,11 @@
    latest=next;render();
   }catch(e){$("arenaStatus").textContent=e.message}
  }
+ $("arenaAmount").addEventListener("input",()=>{
+  const field=$("arenaAmount");
+  const clean=field.value.replace(/\D/g,"").slice(0,9);
+  if(field.value!==clean)field.value=clean;
+ });
  $("arenaBetBtn").addEventListener("click",async()=>{
   if(busy)return;const amount=Math.floor(Number($("arenaAmount").value));
   if(!Number.isFinite(amount)||amount<1){toast("Минимальная ставка — 1 звезда");return}
