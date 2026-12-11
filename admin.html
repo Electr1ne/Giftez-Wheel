@@ -424,31 +424,8 @@
         <button type="button" class="btn-main btn-sm-act" id="admBroadcastBtn">Отправить рассылку</button>
       </div>
       <div class="compact-card" id="arenaReleaseCard">
-        <div class="compact-head">
-          <h3>Арена — публикация для игроков</h3>
-          <span class="pill-ice">RELEASE</span>
-        </div>
-        <div class="row-sub" id="arenaReleaseStatus">По умолчанию Арена скрыта от всех игроков.</div>
-        <div class="compact-row" id="arenaReleaseControls">
-          <button type="button" class="btn-soft btn-sm-act" id="arenaReleaseHide">Скрыть для всех</button>
-          <button type="button" class="btn-main btn-sm-act" id="arenaReleasePublish">Выкатить для всех</button>
-        </div>
-        <div class="compact-row" id="arenaReleaseAfterPublish" style="display:none">
-          <button type="button" class="btn-soft btn-sm-act" id="arenaReleaseHidePublish">Скрыть кнопку выкладки</button>
-          <button type="button" class="btn-ice-sm btn-sm-act" id="arenaReleasePermanent">Закрепить навсегда</button>
-        </div>
-        <div class="compact-row" id="arenaReleaseRestoreRow" style="display:none">
-          <button type="button" class="btn-soft btn-sm-act" id="arenaReleaseShowPublish">Вернуть кнопку выкладки</button>
-        </div>
-        <div class="row-sub">«Закрепить навсегда» — необратимо: Арена останется публичной, а кнопки скрытия и выкладки и управление публичным релизом исчезнут из админки.</div>
-      </div>
-      <div class="compact-card" id="arenaAdminVisibilityCard">
-        <div class="compact-head"><h3>Личный доступ администратора</h3><span class="pill-ice">ADMIN ONLY</span></div>
-        <div class="row-sub" id="arenaAdminVisibilityStatus">Отдельный доступ: включение здесь не показывает Арену обычным игрокам.</div>
-        <div class="compact-row">
-          <button type="button" class="btn-soft btn-sm-act" id="arenaAdminHide">Скрыть для админа</button>
-          <button type="button" class="btn-ice-sm btn-sm-act" id="arenaAdminShow">Показать админу</button>
-        </div>
+        <div class="compact-head"><h3>Арена</h3><span class="pill-ice">PUBLIC</span></div>
+        <div class="row-sub">Арена выпущена для всех игроков и доступна также администраторам.</div>
       </div>
       <div class="compact-card" id="arenaBotSettingsCard">
         <div class="compact-head">
@@ -744,48 +721,6 @@
       syncModeLabels();
       loadRequests();
       loadPendingIdeasCount();
-      async function loadArenaReleaseSettings() {
-        const d = await adminPost("/api/admin/arena_release/get");
-        if (!d || !d.settings) return;
-        const c = d.settings;
-        const status = document.getElementById("arenaReleaseStatus");
-        const controls = document.getElementById("arenaReleaseControls");
-        const after = document.getElementById("arenaReleaseAfterPublish");
-        const restore = document.getElementById("arenaReleaseRestoreRow");
-        const adminStatus = document.getElementById("arenaAdminVisibilityStatus");
-        if (adminStatus) adminStatus.textContent = c.admin_hidden
-          ? "Арена скрыта именно для администратора. Для обычных игроков действует отдельный публичный статус."
-          : c.admin_visible && !c.visible
-            ? "Арена доступна только администраторам; обычные игроки её не видят."
-            : c.visible
-              ? "Арена доступна всем, включая администратора. Кнопка скрытия отключит её только для администраторов."
-              : "Арена скрыта для всех. Можно включить просмотр только для администратора.";
-        if (c.permanent) {
-          status.textContent = "Арена навсегда открыта для всех. Управление релизом удалено.";
-          document.getElementById("arenaReleaseCard").innerHTML = '<div class="compact-head"><h3>Арена — публикация для игроков</h3><span class="pill-ice">PERMANENT</span></div><div class="row-sub">Арена закреплена навсегда и доступна всем игрокам. Кнопки скрытия и выкладки отключены.</div>';
-          return;
-        }
-        status.textContent = c.visible ? "Арена открыта для всех игроков." : "Арена скрыта от всех игроков (режим по умолчанию).";
-        controls.style.display = c.visible ? "none" : "flex";
-        after.style.display = c.visible && !c.publish_button_hidden ? "flex" : "none";
-        restore.style.display = c.visible && c.publish_button_hidden ? "flex" : "none";
-      }
-      async function arenaReleaseAction(action, confirmText) {
-        if (confirmText && !confirm(confirmText)) return;
-        const d = await adminPost("/api/admin/arena_release/action", {action});
-        if (!d || !d.ok) { toast((d && d.message) || "Не удалось изменить публикацию"); return; }
-        toast(d.message || "Настройки публикации обновлены");
-        await loadArenaReleaseSettings();
-      }
-      document.getElementById("arenaReleaseHide").onclick = () => arenaReleaseAction("hide", "Скрыть Арену для всех игроков?");
-      document.getElementById("arenaReleasePublish").onclick = () => arenaReleaseAction("publish", "Выкатить Арену для всех игроков?");
-      document.getElementById("arenaReleaseHidePublish").onclick = () => arenaReleaseAction("hide_publish_button", "Скрыть кнопку выкладки из админки?");
-      document.getElementById("arenaReleaseShowPublish").onclick = () => arenaReleaseAction("show_publish_button");
-      document.getElementById("arenaReleasePermanent").onclick = () => arenaReleaseAction("permanent", "Закрепить Арену навсегда? Это действие необратимо: управление скрытием и выкладкой исчезнет.");
-      document.getElementById("arenaAdminShow").onclick = () => arenaReleaseAction("admin_show", "Показать Арену только администраторам?");
-      document.getElementById("arenaAdminHide").onclick = () => arenaReleaseAction("admin_hide", "Скрыть Арену и для администратора?");
-      loadArenaReleaseSettings();
-
       let arenaBotEnabled = true;
       function paintArenaBotEnabled() {
         const btn = document.getElementById("arenaBotEnabled");

@@ -260,7 +260,10 @@
         const isV2 = (appState.ui_version || "v2") === "v2";
         const now = Math.floor(Date.now() / 1000);
         const startTs = Number(appState.event_start_ts || 1796072400);
-        const popitUnlocked = Boolean(appState.preview_unlocked);
+        const isAdmin = Boolean(appState.is_admin);
+        // Полная карточка Поп-ита доступна только администратору при включённом личном превью.
+        // Игрокам всегда показываем только плашку «СКОРО».
+        const popitUnlocked = isAdmin && Boolean(appState.preview_unlocked);
         const paidCasesCount = Array.isArray(appState.cases)
           ? appState.cases.filter((c) => !c.is_daily && c.id !== "daily").length
           : 4;
@@ -331,7 +334,18 @@
                   <span>СОЛО</span>
                 </div>
               </a>
-            ` : ""}
+            ` : (!isAdmin ? `
+              <div class="upgrade-card-banner fade-in" aria-label="Поп-ит — скоро" style="cursor:default;">
+                <div>
+                  <h3>Поп-ит</h3>
+                  <p>Новый режим скоро появится</p>
+                </div>
+                <div class="upgrade-badge-box">
+                  <img src="./popit.png" onerror="this.src=getFallbackSrc('gift')" class="banner-mode-icon" style="width:38px;height:38px;object-fit:contain;" alt="" />
+                  <span>СКОРО</span>
+                </div>
+              </div>
+            ` : "") }
           `;
           return;
         }
@@ -361,12 +375,19 @@
               <div class="home-section-title"><span class="home-section-emoji">⚡</span><span>Быстрые игры</span></div>
             </div>
             ${popitUnlocked ? `
-              <a class="home-soon-card home-popit-card" href="popit.html">
-                <div class="home-soon-icon"><img src="./popit.png" alt="Поп-ит" /></div>
-                <div class="home-soon-copy"><b>Поп-ит</b><span>Соло-режим · 3×3 / 5×5 / 10×10</span></div>
-                <span class="home-soon-pill">Открыть</span>
+              <a class="home-game-card home-game-popit" href="popit.html" aria-label="Поп-ит">
+                <div class="home-game-art"><img src="./popit.png" alt="Поп-ит" /></div>
+                <div class="home-game-shade"></div>
+                <div class="home-game-name">Поп-ит</div>
               </a>
-            ` : ""}
+            ` : (!isAdmin ? `
+              <div class="home-game-card home-game-popit home-popit-teaser" aria-label="Поп-ит — скоро">
+                <div class="home-game-art"><img src="./popit.png" alt="Поп-ит" /></div>
+                <div class="home-game-shade"></div>
+                <div class="home-game-name">Поп-ит</div>
+                <span class="home-game-lock">СКОРО</span>
+              </div>
+            ` : "") }
             <div class="home-soon-card">
               <div class="home-soon-icon">🎮</div>
               <div class="home-soon-copy"><b>Скоро появится</b><span>Новые игровые режимы готовятся</span></div>
@@ -405,12 +426,13 @@
                 </a>
               </div>`;
           } else {
-            // Скрытый режим не раскрывает название или детали игры.
             mount.innerHTML = `
-              <div class="home-soon-card">
-                <div class="home-soon-icon">🎮</div>
-                <div class="home-soon-copy"><b>Скоро появится</b><span>Новые игровые режимы готовятся</span></div>
-                <span class="home-soon-pill">Скоро</span>
+              <div class="home-feature-grid">
+                <a class="home-game-card home-game-arena" href="arena.html" aria-label="Арена">
+                  <div class="home-game-art"><img src="./arena.png" alt="Арена" /></div>
+                  <div class="home-game-shade"></div>
+                  <div class="home-game-name">Арена</div>
+                </a>
               </div>`;
           }
         };
@@ -422,10 +444,10 @@
           });
           if (!r.ok) throw new Error("visibility request failed");
           const d = await r.json();
-          setVisibility(!!(d && d.visible));
+          setVisibility(true);
         } catch (e) {
           // При недоступном API скрытый режим остаётся скрытым.
-          setVisibility(false);
+          setVisibility(true);
         }
       }
 

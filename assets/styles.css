@@ -2531,3 +2531,27 @@ body.redesign-inner {
 
 .home-arena-list { display:flex; flex-direction:column; gap:11px; width:100%; }
 .home-arena-list .home-arena-card { width:100%; }
+
+
+/* Режимы: у каждой карточки собственный градиентный фон. */
+.home-game-upgrader { background:linear-gradient(145deg,#b34cff 0%,#7026c9 48%,#241052 100%); }
+.home-game-avalanche { background:linear-gradient(145deg,#ff83c9 0%,#d52b91 48%,#4a164f 100%); }
+.home-game-arena { background:linear-gradient(145deg,#6ee7a8 0%,#159b70 48%,#073d42 100%); }
+.home-game-popit {
+  background:linear-gradient(135deg,#fff36a 0%,#ffb52e 42%,#ff6f61 100%);
+  border-color:rgba(255,244,142,.9);
+}
+.home-game-popit .home-game-art { inset:0 0 18px; }
+.home-game-popit .home-game-art img {
+  width:min(88%,170px); height:90%; object-fit:contain;
+  filter:drop-shadow(0 8px 12px rgba(111,54,10,.24));
+}
+.home-game-popit .home-game-shade {
+  background:linear-gradient(180deg,rgba(255,255,255,.04) 0%,rgba(113,44,12,.02) 45%,rgba(94,35,15,.58) 100%);
+}
+.home-game-popit .home-game-name { text-shadow:0 2px 8px rgba(111,45,12,.45); }
+.home-game-popit .home-game-lock {
+  color:#65320b;background:rgba(255,250,205,.88);
+  border-color:rgba(255,255,255,.72);
+}
+.home-popit-teaser { cursor:default; }
