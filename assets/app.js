@@ -1282,7 +1282,8 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
     try {
       const r = await fetch(apiUrl("/api/state"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
         body: JSON.stringify({ initData: tg.initData })
       });
       const d = await r.json();
