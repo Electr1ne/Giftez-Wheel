@@ -2564,3 +2564,29 @@ body.redesign-inner {
 .home-game-dice .home-game-art img { width:min(88%,170px); height:90%; object-fit:contain; filter:drop-shadow(0 8px 13px rgba(0,35,75,.38)); }
 .home-game-dice .home-game-shade { background:linear-gradient(180deg,rgba(255,255,255,.04) 0%,rgba(4,45,78,.02) 45%,rgba(3,28,58,.62) 100%); }
 .home-game-dice .home-game-name { text-shadow:0 2px 8px rgba(0,28,58,.5); }
+
+
+/* ==== Единый размер иконок карточек режимов ==== */
+/* Большие иконки на карточках быстрых игр (Dice, Поп-ит и т.д.) */
+.home-game-art img,
+.home-game-popit .home-game-art img,
+.home-game-dice .home-game-art img {
+  width: 72%;
+  height: 72%;
+  max-width: 150px;
+  max-height: 150px;
+  padding: 0;
+  object-fit: contain;
+}
+/* Маленькие иконки в баннерах режимов */
+.banner-mode-icon {
+  width: clamp(34px, 9vw, 44px);
+  height: clamp(34px, 9vw, 44px);
+  padding: 4px;
+  box-sizing: border-box;
+  object-fit: contain;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  flex-shrink: 0;
+}
+.upgrade-badge-box { min-height: 52px; }
