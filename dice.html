@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>GiftezUp — Dice</title>
+  <title>GiftezUp — Кости</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="assets/styles.css?v=20261209-home-background-v3" />
   <style>
@@ -45,15 +45,37 @@
     .dice-message{min-height:18px;text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin-top:9px}
     .dice-message.win{color:#22c987}.dice-message.lose{color:#ef5555}
     @media(max-width:360px){.dice-panel{padding:11px}.dice-fields{gap:7px}.dice-field-wrap{padding:0 9px}}
+    /* компактный вид для телефона */
+    .dice-page{gap:8px;padding-bottom:10px}
+    .dice-result-card{min-height:84px;border-radius:16px}
+    .dice-result{font-size:clamp(34px,10vw,46px);letter-spacing:-1px}
+    .dice-win{margin-top:2px;min-height:18px;font-size:14px}
+    .dice-win small{font-size:10px;margin-top:1px}
+    .dice-result-card img{width:40px;height:40px;left:8px;bottom:4px}
+    .dice-panel{padding:10px;border-radius:14px}
+    .dice-scale-head{margin-bottom:8px;font-size:11px}
+    .dice-track-wrap{margin-bottom:4px}
+    .dice-track{height:10px}
+    .dice-marker{width:19px;height:19px;border-width:2px}
+    .dice-ticks{margin-top:6px;font-size:9px}
+    .dice-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .dice-field label{margin-bottom:4px;font-size:9px}
+    .dice-field-wrap{height:38px;padding:0 7px;gap:4px}
+    .dice-field-wrap input{font-size:13px}
+    .dice-field-suffix{font-size:14px}
+    .dice-bet{margin-top:8px}
+    .dice-presets{margin-top:5px;gap:5px}
+    .dice-presets button{padding:5px 3px;font-size:10px}
+    .dice-play{margin-top:10px;min-height:44px}
   </style>
 </head>
 <body class="redesign-inner rz-dice">
   <div class="app">
     <div id="headerMount"></div>
-    <div class="sec-row fade-in"><a class="btn-mini-refresh" href="index.html">&lt; Назад</a><span class="pill-ice">DICE</span></div>
+    <div class="sec-row fade-in"><a class="btn-mini-refresh" href="index.html">&lt; Назад</a><span class="pill-ice">КОСТИ</span></div>
     <section class="dice-page">
       <div class="dice-result-card">
-        <img src="./dice.png" alt="Dice" onerror="this.style.display='none'" />
+        <img src="./dice.png" alt="Кости" onerror="this.style.display='none'" />
         <div class="dice-result" id="diceResult">00.00</div>
         <div class="dice-win" id="diceWin"></div>
       </div>
@@ -76,10 +98,10 @@
             <label for="diceThreshold">Больше</label>
             <div class="dice-field-wrap"><input id="diceThreshold" type="number" min="1" max="100" value="50" inputmode="numeric" /><span class="dice-field-suffix">↔</span></div>
           </div>
-        </div>
-        <div class="dice-field dice-chance">
-          <label for="diceChance">Шанс на победу</label>
+          <div class="dice-field">
+          <label for="diceChance">Шанс</label>
           <div class="dice-field-wrap"><input id="diceChance" type="text" inputmode="decimal" value="51.00" /><span class="dice-field-suffix">%</span></div>
+        </div>
         </div>
         <div class="dice-field dice-bet">
           <label for="diceBet">Ставка</label>
@@ -92,7 +114,6 @@
           </div>
         </div>
         <button type="button" class="btn-main dice-play" id="dicePlay">Играть</button>
-        <div class="dice-message" id="diceMessage"></div>
       </div>
     </section>
   </div>
@@ -112,7 +133,6 @@
       const marker = document.getElementById('diceMarker');
       const resultEl = document.getElementById('diceResult');
       const playBtn = document.getElementById('dicePlay');
-      const messageEl = document.getElementById('diceMessage');
       const winEl = document.getElementById('diceWin');
       const multWrap = multiplierInput.parentElement;
       const chanceWrap = chanceInput.parentElement;
@@ -219,10 +239,6 @@
           winEl.className = 'dice-win lose show';
           winEl.innerHTML = `Проигрыш −${bet} ★<small>шанс ${Number(data.chance).toFixed(2)}% · выпало ${fmt(data.roll)}</small>`;
         }
-        messageEl.className = `dice-message ${data.won ? 'win' : 'lose'}`;
-        messageEl.textContent = data.won
-          ? `Победа! +${data.payout} ★ · x${Number(data.multiplier).toFixed(2)}`
-          : `Не повезло. Выпало ${fmt(data.roll)} · −${bet} ★`;
         if (appState) {
           appState.stars_balance = data.stars_balance;
           appState.wager_left = data.wager_left;
@@ -238,8 +254,6 @@
         const bet = clamp(betInput.value,1,100000);
         betInput.value = String(bet);
         setBusy(true);
-        messageEl.className = 'dice-message';
-        messageEl.textContent = '';
         winEl.className = 'dice-win'; winEl.innerHTML = '';
         startRolling();
         let data;

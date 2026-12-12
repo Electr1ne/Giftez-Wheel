@@ -371,10 +371,17 @@
         </div>
         <div class="compact-row">
           <div>
-            <div class="row-title">Доступ к будущим дням (только мне)</div>
-            <div class="row-sub">Открывает будущие дни только в твоём аккаунте администратора. Игроки видят обычный календарь.</div>
+            <div class="row-title">Доступ к будущим и прошедшим дням (только мне)</div>
+            <div class="row-sub">Открывает все дни календаря в твоём аккаунте: пропущенные и будущие. Игроки видят обычный календарь.</div>
           </div>
           <button type="button" class="btn-soft btn-sm-act" id="btnAdventFutureUnlock">ВЫКЛ</button>
+        </div>
+        <div class="compact-row">
+          <div>
+            <div class="row-title">Без пополнения в днях с депозитом (только мне)</div>
+            <div class="row-sub">Дни с условием депозита открываются в твоём аккаунте без пополнения баланса. Игроки по-прежнему должны пополнить.</div>
+          </div>
+          <button type="button" class="btn-soft btn-sm-act" id="btnAdventNoDeposit">ВЫКЛ</button>
         </div>
         <div class="compact-row" style="align-items:flex-end;">
           <div style="flex:1;min-width:180px;">
@@ -828,21 +835,32 @@
       const btnAdventFuture = document.getElementById("btnAdventFutureUnlock");
       const btnAdventResetUser = document.getElementById("btnAdventResetUser");
       const btnAdventResetSelf = document.getElementById("btnAdventResetSelf");
+      const btnAdventNoDeposit = document.getElementById("btnAdventNoDeposit");
+      function paintAdventSwitch(btn, on) {
+        if (!btn) return;
+        btn.textContent = on ? "ВКЛ" : "ВЫКЛ";
+        btn.className = on ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+      }
       async function syncAdventFutureLabel() {
-        if (!btnAdventFuture) return;
         const d = await adminPost("/api/admin/advent_control", { action: "status" });
         if (d) {
-          const on = Boolean(d.enabled);
-          btnAdventFuture.textContent = on ? "ВКЛ" : "ВЫКЛ";
-          btnAdventFuture.className = on ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+          paintAdventSwitch(btnAdventFuture, Boolean(d.enabled));
+          paintAdventSwitch(btnAdventNoDeposit, Boolean(d.no_deposit));
         }
       }
+      if (btnAdventNoDeposit) btnAdventNoDeposit.onclick = async () => {
+        const on = btnAdventNoDeposit.textContent.trim() === "ВКЛ";
+        btnAdventNoDeposit.disabled = true;
+        const d = await adminPost("/api/admin/advent_control", { action: "toggle_no_deposit", enabled: !on });
+        btnAdventNoDeposit.disabled = false;
+        if (d) { paintAdventSwitch(btnAdventNoDeposit, Boolean(d.no_deposit)); toast(d.message || "Готово"); }
+      };
       if (btnAdventFuture) btnAdventFuture.onclick = async () => {
         const on = btnAdventFuture.textContent.trim() === "ВКЛ";
         btnAdventFuture.disabled = true;
         const d = await adminPost("/api/admin/advent_control", { action: "toggle_future", enabled: !on });
         btnAdventFuture.disabled = false;
-        if (d) { await syncAdventFutureLabel(); toast(d.message || "Готово"); }
+        if (d) { paintAdventSwitch(btnAdventFuture, Boolean(d.enabled)); toast(d.message || "Готово"); }
       };
       if (btnAdventResetSelf) btnAdventResetSelf.onclick = async () => {
         btnAdventResetSelf.disabled = true;
