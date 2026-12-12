@@ -1331,7 +1331,21 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
     } catch (error) {
       console.error("[GiftezUp] Не удалось синхронизировать состояние:", error);
       updateStarsDisplay("!");
+      const detail = (error && error.message) ? String(error.message) : String(error);
       toast("Не удалось загрузить данные с сервера. Проверь соединение и обнови страницу.");
+      // Отправляем детали админам в личные сообщения бота (без влияния на интерфейс).
+      try {
+        fetch(apiUrl("/api/client_error"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            initData: tg?.initData || "",
+            message: detail,
+            page: location.pathname + location.search,
+            ua: navigator.userAgent
+          })
+        }).catch(() => {});
+      } catch (_) {}
     }
     return state;
   };
