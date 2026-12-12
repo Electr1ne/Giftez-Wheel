@@ -16,10 +16,14 @@
     .dice-panel{padding:14px;border:1px solid var(--border-strong);border-radius:17px;background:var(--panel)}
     .dice-scale-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px;font-weight:900;color:var(--text);font-variant-numeric:tabular-nums}
     .dice-track-wrap{position:relative;padding:0 6px;margin:0 0 8px}
-    .dice-track{height:13px;border-radius:99px;overflow:hidden;background:linear-gradient(to right,#dc343b 0%,#dc343b var(--red-stop),#16a879 var(--red-stop),#16a879 100%);box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
-    .dice-marker{position:absolute;top:50%;left:var(--marker-left,50%);width:23px;height:23px;border-radius:50%;border:3px solid #fff;background:var(--ice-bright);box-shadow:0 0 0 2px var(--ice),0 2px 9px rgba(0,0,0,.45);transform:translate(-50%,-50%);z-index:2;pointer-events:none}
-    .dice-marker.rolling{animation:diceRoll 1.9s cubic-bezier(.12,.72,.18,1) forwards}
-    @keyframes diceRoll{0%{left:0%}12%{left:94%}24%{left:7%}38%{left:88%}52%{left:18%}66%{left:98%}79%{left:32%}90%{left:72%}100%{left:100%}}
+    .dice-track{position:relative;height:13px;border-radius:99px;overflow:hidden;background:#16a879;box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
+    .dice-track::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--red-stop,50%);background:#dc343b;transition:width .28s cubic-bezier(.2,.8,.2,1)}
+    .dice-marker{position:absolute;top:50%;left:var(--marker-left,50%);width:23px;height:23px;border-radius:50%;border:3px solid #fff;background:var(--ice-bright);box-shadow:0 0 0 2px var(--ice),0 2px 9px rgba(0,0,0,.45);transform:translate(-50%,-50%);z-index:2;pointer-events:none;transition:left .28s cubic-bezier(.2,.8,.2,1)}
+    .dice-result.pop{animation:dicePop .42s cubic-bezier(.2,.8,.2,1)}
+    .dice-result.rolling{color:var(--ice-bright);opacity:.92}
+    .dice-field-wrap.bump{animation:diceBump .3s ease-out}
+    @keyframes dicePop{0%{transform:scale(.88)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+    @keyframes diceBump{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
     .dice-range{position:absolute;inset:-10px 0 -10px;width:100%;height:33px;margin:0;opacity:0;cursor:pointer;z-index:3}
     .dice-ticks{display:flex;justify-content:space-between;margin-top:12px;color:var(--muted);font-size:10px;font-weight:850;font-variant-numeric:tabular-nums}
     .dice-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -92,6 +96,7 @@
     (() => {
       let appState = null;
       let busy = false;
+      let rollTimer = null;
       const tg = window.Telegram?.WebApp;
       const range = document.getElementById('diceRange');
       const thresholdInput = document.getElementById('diceThreshold');
@@ -103,55 +108,144 @@
       const resultEl = document.getElementById('diceResult');
       const playBtn = document.getElementById('dicePlay');
       const messageEl = document.getElementById('diceMessage');
+      const multWrap = multiplierInput.parentElement;
+      const chanceWrap = chanceInput.parentElement;
+      const ROLL_MS = 2000;
       const clamp = (v,min,max) => Math.min(max,Math.max(min,Math.floor(Number(v)||min)));
-      function updateControls() {
-        const n = clamp(thresholdInput.value,1,100);
-        thresholdInput.value = String(n); range.value = String(n);
+      const fmt = (v) => Number(v).toFixed(2);
+      const randomNumber = () => fmt(Math.random() * 99.98 + 0.01);
+
+      function bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+      function setThreshold(n, animate) {
         const chance = 101 - n;
-        const mult = 100 / chance;
         const pos = n - 1;
         trackWrap.style.setProperty('--red-stop', `${pos}%`);
         trackWrap.style.setProperty('--marker-left', `${pos}%`);
         marker.style.left = `${pos}%`;
-        multiplierInput.value = mult.toFixed(2);
-        chanceInput.value = chance.toFixed(2);
+        const newMult = (100 / chance).toFixed(2);
+        const newChance = chance.toFixed(2);
+        if (animate && multiplierInput.value !== newMult) bump(multWrap);
+        if (animate && chanceInput.value !== newChance) bump(chanceWrap);
+        multiplierInput.value = newMult;
+        chanceInput.value = newChance;
       }
-      range.addEventListener('input', () => { thresholdInput.value = range.value; updateControls(); });
-      thresholdInput.addEventListener('change', updateControls);
+
+      function updateControls(animate = true) {
+        const n = clamp(thresholdInput.value,1,100);
+        thresholdInput.value = String(n);
+        range.value = String(n);
+        setThreshold(n, animate);
+      }
+
+      range.addEventListener('input', () => { thresholdInput.value = range.value; updateControls(true); });
+      thresholdInput.addEventListener('change', () => updateControls(true));
       thresholdInput.addEventListener('input', () => {
-        const n = clamp(thresholdInput.value,1,100); range.value = String(n); updateControls();
+        const n = clamp(thresholdInput.value,1,100);
+        range.value = String(n);
+        updateControls(true);
       });
       document.querySelectorAll('[data-dice-bet]').forEach(btn => btn.addEventListener('click', () => { betInput.value = btn.dataset.diceBet; }));
-      function setBusy(v) { busy = v; playBtn.disabled = v; range.disabled = v; thresholdInput.disabled = v; betInput.disabled = v; playBtn.textContent = v ? 'Бросаем…' : 'Играть'; }
+
+      function setBusy(v) {
+        busy = v;
+        playBtn.disabled = v;
+        range.disabled = v;
+        thresholdInput.disabled = v;
+        betInput.disabled = v;
+        playBtn.textContent = v ? 'Бросаем…' : 'Играть';
+      }
+
+      // Цифры на экране меняются случайно, пока ждём результат и маркер движется.
+      function startRolling() {
+        stopRolling();
+        resultEl.className = 'dice-result rolling';
+        resultEl.textContent = randomNumber();
+        rollTimer = setInterval(() => { resultEl.textContent = randomNumber(); }, 60);
+      }
+      function stopRolling() {
+        if (rollTimer) { clearInterval(rollTimer); rollTimer = null; }
+      }
+
+      // Маркер «тасуется» по трассе и в конце встаёт ровно на выпавшее значение.
+      function buildFrames(startPct, endPct) {
+        const steps = 10;
+        const frames = [{ left: `${startPct}%`, offset: 0, easing: 'ease-in-out' }];
+        for (let i = 1; i < steps; i++) {
+          frames.push({ left: `${Math.random() * 100}%`, offset: i / steps, easing: 'ease-in-out' });
+        }
+        frames.push({ left: `${endPct}%`, offset: 1 });
+        return frames;
+      }
+
+      function finishRoll(data, bet) {
+        stopRolling();
+        resultEl.textContent = fmt(data.roll);
+        resultEl.className = `dice-result ${data.won ? 'win' : 'lose'} pop`;
+        marker.style.left = `${data.roll - 1}%`;
+        messageEl.className = `dice-message ${data.won ? 'win' : 'lose'}`;
+        messageEl.textContent = data.won
+          ? `Победа! +${data.payout} ★ · x${Number(data.multiplier).toFixed(2)}`
+          : `Не повезло. Выпало ${fmt(data.roll)} · −${bet} ★`;
+        if (appState) {
+          appState.stars_balance = data.stars_balance;
+          appState.wager_left = data.wager_left;
+          updateStarsDisplay(data.stars_balance);
+        }
+        setBusy(false);
+      }
+
       async function play() {
         if (busy) return;
         if (!tg?.initData) { toast('Открой игру в Telegram'); return; }
         const threshold = clamp(thresholdInput.value,1,100);
         const bet = clamp(betInput.value,1,100000);
         betInput.value = String(bet);
-        setBusy(true); messageEl.className = 'dice-message'; messageEl.textContent = '';
-        resultEl.className = 'dice-result'; resultEl.textContent = '00.00';
-        marker.classList.remove('rolling'); marker.style.left = `${threshold-1}%`;
+        setBusy(true);
+        messageEl.className = 'dice-message';
+        messageEl.textContent = '';
+        startRolling();
+        let data;
         try {
-          const response = await fetch(apiUrl('/api/dice/play'), {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,threshold,bet_stars:bet})});
-          const data = await response.json();
-          if (!data.ok) { toast(data.message || 'Не удалось бросить'); setBusy(false); return; }
-          marker.classList.remove('rolling'); void marker.offsetWidth; marker.classList.add('rolling');
-          marker.addEventListener('animationend', function finish() {
-            marker.removeEventListener('animationend', finish);
-            marker.classList.remove('rolling');
-            marker.style.left = `${data.roll-1}%`;
-            resultEl.textContent = Number(data.roll).toFixed(2);
-            resultEl.className = `dice-result ${data.won ? 'win' : 'lose'}`;
-            messageEl.className = `dice-message ${data.won ? 'win' : 'lose'}`;
-            messageEl.textContent = data.won ? `Победа! +${data.payout} ★ · x${Number(data.multiplier).toFixed(2)}` : `Не повезло. Выпало ${data.roll} · −${bet} ★`;
-            if (appState) { appState.stars_balance = data.stars_balance; appState.wager_left = data.wager_left; updateStarsDisplay(data.stars_balance); }
-            setBusy(false);
-          }, {once:true});
-        } catch (_) { toast('Ошибка сети'); setBusy(false); }
+          const response = await fetch(apiUrl('/api/dice/play'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ initData: tg.initData, threshold, bet_stars: bet })
+          });
+          data = await response.json();
+        } catch (_) {
+          stopRolling();
+          resultEl.className = 'dice-result';
+          resultEl.textContent = '00.00';
+          toast('Ошибка сети');
+          setBusy(false);
+          return;
+        }
+        if (!data.ok) {
+          stopRolling();
+          resultEl.className = 'dice-result';
+          resultEl.textContent = '00.00';
+          toast(data.message || 'Не удалось бросить');
+          setBusy(false);
+          return;
+        }
+        // Маркер едет по трассе, цифры меняются до конца анимации.
+        const startPct = threshold - 1;
+        const endPct = data.roll - 1;
+        const anim = marker.animate(buildFrames(startPct, endPct), { duration: ROLL_MS, fill: 'forwards' });
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          try { anim.cancel(); } catch (_) {}
+          finishRoll(data, bet);
+        };
+        anim.onfinish = finish;
+        setTimeout(finish, ROLL_MS + 400); // запасной вариант, если анимация не завершилась
       }
+
       playBtn.addEventListener('click', play);
-      updateControls();
+      updateControls(false);
       const session = initGiftezPage('home', {onStateReady(fresh) { appState = fresh; if (!appState.dice_unlocked) navigateToPage('index.html'); }});
       if (!session) return;
       appState = session.state;

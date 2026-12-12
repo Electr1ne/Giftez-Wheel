@@ -365,17 +365,12 @@
               ${diceUnlocked ? `
                 <a class="home-game-card home-game-dice" href="dice.html" aria-label="Dice">
                   <div class="home-game-art"><img src="./dice.png" alt="Dice" /></div><div class="home-game-shade"></div><div class="home-game-name">Dice</div>
-                </a>` : `
-                <div class="home-soon-card fade-in" aria-label="Dice скоро появится">
-                  <div class="home-soon-icon">🎲</div>
-                  <div class="home-soon-copy"><b>Dice — скоро</b><span>Быстрая игра готовится к запуску</span></div>
-                  <span class="home-soon-pill">Скоро</span>
-                </div>`}
+                </a>` : ``}
               ${popitUnlocked ? `
                 <a class="home-game-card home-game-popit" href="popit.html" aria-label="Поп-ит">
                   <div class="home-game-art"><img src="./popit.png" alt="Поп-ит" /></div><div class="home-game-shade"></div><div class="home-game-name">Поп-ит</div>
                 </a>` : `
-                <div class="home-soon-card fade-in" aria-label="Поп-ит скоро появится">
+                <div class="home-soon-card fade-in" style="grid-column:1 / -1;" aria-label="Поп-ит скоро появится">
                   <div class="home-soon-icon">🎮</div>
                   <div class="home-soon-copy"><b>Поп-ит — скоро</b><span>Игровой режим готовится к запуску</span></div>
                   <span class="home-soon-pill">Скоро</span>
