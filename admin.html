@@ -465,12 +465,106 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=20261209-wallet-modal-fix"></script>
+  <script src="assets/app.js?v=20261212-db-admin-sync-v1"></script>
   <script>
     (function () {
       let appState = null;
+      let session = null;
       let promoRewardType = "stars";
       let grantStarsWithdrawable = false;
+
+      async function adminPost(path, payload = {}) {
+        const initData = window.Telegram?.WebApp?.initData || "";
+        if (!initData) {
+          toast("Открой админ-панель внутри Telegram Mini App");
+          return null;
+        }
+        try {
+          const response = await fetch(apiUrl(path), {
+            method: "POST",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-cache" },
+            body: JSON.stringify({ initData, ...payload })
+          });
+          const data = await response.json();
+          if (!response.ok || !data || !data.ok) {
+            toast((data && data.message) || `Ошибка сервера (${response.status})`);
+            return null;
+          }
+          return data;
+        } catch (error) {
+          console.error("[GiftezUp admin] API:", error);
+          toast("Не удалось связаться с сервером");
+          return null;
+        }
+      }
+
+      async function toggleMode(mode, button) {
+        if (!appState) return;
+        const current = Boolean((appState.system_modes || {})[mode]);
+        button.disabled = true;
+        const data = await adminPost("/api/admin/mode", { mode, enabled: !current });
+        button.disabled = false;
+        if (data) {
+          appState.system_modes = data.system_modes || { ...(appState.system_modes || {}), [mode]: !current };
+          saveCache(appState);
+          syncModeLabels();
+          toast(data.message || "Настройки обновлены");
+        }
+      }
+
+      async function updateCaseStock(action, button) {
+        const case_id = document.getElementById("admStockCaseSelect")?.value;
+        const amount = Math.floor(Number(document.getElementById("admStockAmountInput")?.value || 0));
+        if (!case_id || !Number.isFinite(amount) || amount < 1) {
+          toast("Укажи кейс и количество от 1");
+          return;
+        }
+        button.disabled = true;
+        const data = await adminPost("/api/admin/restock_case", { case_id, action, amount });
+        button.disabled = false;
+        if (data) {
+          const found = appState?.cases?.find((item) => item.id === case_id);
+          if (found) { found.remaining = data.remaining; found.max_opens = data.max_opens; }
+          syncStockInfo();
+          toast(data.message || "Запас кейса обновлён");
+          await session?.syncFromServer();
+        }
+      }
+
+      async function loadRequests() {
+        const host = document.getElementById("admReqsList");
+        if (!host) return;
+        host.innerHTML = '<div class="empty-box">Загрузка заявок…</div>';
+        const data = await adminPost("/api/admin/requests", {});
+        if (!data) { host.innerHTML = '<div class="empty-box">Не удалось загрузить заявки</div>'; return; }
+        const requests = Array.isArray(data.requests) ? data.requests : [];
+        const pending = requests.filter((item) => item.status !== "done");
+        const badge = document.getElementById("admReqsCountBadge");
+        if (badge) { badge.textContent = String(pending.length); badge.style.display = pending.length ? "inline-flex" : "none"; }
+        if (!requests.length) { host.innerHTML = '<div class="empty-box">Заявок пока нет</div>'; return; }
+        host.innerHTML = requests.map((item) => `
+          <div class="compact-card" data-request-id="${escapeHtml(item.id)}">
+            <div class="compact-head"><b>Заявка #${escapeHtml(item.id)}</b><span class="pill-ice">${item.status === "done" ? "Выполнена" : "Ожидает"}</span></div>
+            <div class="row-sub">${escapeHtml(item.username ? "@" + item.username : item.user_id)} · ${Number(item.cost_stars || 0)} ★ → ${Number(item.payout_stars || 0)} ★</div>
+            <div class="row-sub">${escapeHtml(item.breakdown || "")} · ${new Date(Number(item.created_at || 0) * 1000).toLocaleString("ru-RU")}</div>
+            ${item.status === "done" ? "" : `<button type="button" class="btn-main btn-sm-act" data-complete-request="${escapeHtml(item.id)}">Отметить выполненной</button>`}
+            <button type="button" class="btn-soft btn-sm-act" data-delete-request="${escapeHtml(item.id)}">Удалить заявку</button>
+          </div>`).join("");
+        host.querySelectorAll("[data-complete-request]").forEach((button) => button.addEventListener("click", async () => {
+          button.disabled = true;
+          const result = await adminPost("/api/admin/complete", { request_id: button.dataset.completeRequest });
+          if (result) { toast("Заявка отмечена выполненной"); await loadRequests(); }
+          else button.disabled = false;
+        }));
+        host.querySelectorAll("[data-delete-request]").forEach((button) => button.addEventListener("click", async () => {
+          if (!confirm("Удалить заявку?")) return;
+          button.disabled = true;
+          const result = await adminPost("/api/admin/delete_request", { request_id: button.dataset.deleteRequest });
+          if (result) { toast("Заявка удалена"); await loadRequests(); }
+          else button.disabled = false;
+        }));
+      }
 
       document.querySelectorAll("[data-adm-tab]").forEach((btn) => {
         btn.onclick = () => {
@@ -852,13 +946,13 @@
       const btnStarsModeWager = document.getElementById("admStarsModeWagerBtn");
       const btnStarsModeWithdraw = document.getElementById("admStarsModeWithdrawBtn");
 
-      btnStarsModeWager.onclick = () => {
+      if (btnStarsModeWager) btnStarsModeWager.onclick = () => {
         grantStarsWithdrawable = false;
         btnStarsModeWager.className = "btn-ice-sm btn-sm-act";
         btnStarsModeWithdraw.className = "btn-soft btn-sm-act";
       };
 
-      btnStarsModeWithdraw.onclick = () => {
+      if (btnStarsModeWithdraw) btnStarsModeWithdraw.onclick = () => {
         grantStarsWithdrawable = true;
         btnStarsModeWithdraw.className = "btn-ice-sm btn-sm-act";
         btnStarsModeWager.className = "btn-soft btn-sm-act";
@@ -933,6 +1027,25 @@
           toast(`Отправлено: ${d.sent}/${d.total}`);
         }
       };
+
+      // Важно: инициализируем страницу через общий загрузчик состояния.
+      // Раньше appState оставался null, session не создавался, а adminPost отсутствовал.
+      session = initGiftezPage("admin", {
+        requireAdmin: true,
+        onStateReady: async (freshState) => {
+          appState = freshState;
+          populateDynamicCaseSelects();
+          syncStockInfo();
+          syncModeLabels();
+          await loadRequests();
+        }
+      });
+      appState = session?.state || null;
+      if (appState && appState._server_synced) {
+        populateDynamicCaseSelects();
+        syncStockInfo();
+        syncModeLabels();
+      }
     })();
   </script>
 </body>

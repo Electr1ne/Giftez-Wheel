@@ -1212,7 +1212,9 @@ function mountBottomNav(activeKey, state) {
 
 function updateStarsDisplay(val) {
   const el = document.getElementById("hdrStarsCount");
-  if (el) el.textContent = String(Number(val || 0));
+  if (!el) return;
+  const number = Number(val);
+  el.textContent = Number.isFinite(number) ? String(number) : String(val ?? "—");
 }
 
 let publicSystemModeGatePromise = null;
@@ -1270,6 +1272,10 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
     upgrade_targets: Object.values(GIFTS_CATALOG)
   };
 
+  // Кэш нужен только для мгновенного заполнения интерфейса. Он никогда не
+  // считается подтверждённым сервером состоянием текущей сессии.
+  state._server_synced = false;
+
   if (checkIsAdmin(state)) {
     state.is_admin = true;
   }
@@ -1285,7 +1291,10 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
     // Публичный gate работает даже при открытии вне Telegram и до авторизации.
     const publiclyLocked = await checkPublicSystemModeGate();
     if (publiclyLocked) return state;
-    if (!tg?.initData) return state;
+    if (!tg?.initData) {
+      updateStarsDisplay("—");
+      return state;
+    }
     try {
       const r = await fetch(apiUrl("/api/state"), {
         method: "POST",
@@ -1294,8 +1303,12 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
         body: JSON.stringify({ initData: tg.initData })
       });
       const d = await r.json();
+      if (!r.ok || !d || !d.ok) {
+        throw new Error((d && d.message) || `Ошибка загрузки профиля (${r.status})`);
+      }
       if (d && d.ok) {
         Object.assign(state, d);
+        state._server_synced = true;
         if (checkIsAdmin(state)) {
           state.is_admin = true;
         }
@@ -1315,11 +1328,17 @@ function initGiftezPage(activeKey, { requireAdmin = false, onStateReady = null }
         mountBottomNav(activeKey, state);
         if (onStateReady) onStateReady(state);
       }
-    } catch (_) {}
+    } catch (error) {
+      console.error("[GiftezUp] Не удалось синхронизировать состояние:", error);
+      updateStarsDisplay("!");
+      toast("Не удалось загрузить данные с сервера. Проверь соединение и обнови страницу.");
+    }
     return state;
   };
 
   mountHeader(state, syncFromServer);
+  // До ответа /api/state не показываем кэш как подтверждённый баланс.
+  updateStarsDisplay("…");
   mountBottomNav(activeKey, state);
   syncFromServer();
 

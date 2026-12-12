@@ -373,12 +373,13 @@ function initDedicatedCasePage(caseId) {
     }
 
     let mainLabel = caseCfg.is_daily ? "Крутить бесплатно" : `Открыть за ${Number(caseCfg.price)} ★`;
-    let mainDisabled = isSpinning;
+    let mainDisabled = isSpinning || !appState._server_synced;
+    if (!appState._server_synced) mainLabel = "Проверяем доступность…";
 
     if (caseCfg.is_sold_out) {
       mainDisabled = true;
       mainLabel = "Кейс раскуплен";
-    } else if (caseCfg.is_daily) {
+    } else if (caseCfg.is_daily && appState._server_synced) {
       const now = Math.floor(Date.now() / 1000);
       const readyAt = Number(appState.next_spin_at || 0);
       if (readyAt > now) {
@@ -481,8 +482,12 @@ function initDedicatedCasePage(caseId) {
       if (!d.ok) {
         isSpinning = false;
         if (d.error === "not_subscribed") appState.is_subscribed = false;
-        if (d.next_spin_at) appState.next_spin_at = d.next_spin_at;
+        if (d.next_spin_at) appState.next_spin_at = Number(d.next_spin_at);
         saveCache(appState);
+        if (d.error === "cooldown") {
+          appState._server_synced = true;
+          renderStaticCaseInfo();
+        }
         renderControls();
         toast(d.message || "Открытие недоступно");
         return;
