@@ -1,5 +1,5 @@
 const GIFTEZ_CONFIG = {
-  BOT_API_URL: "https://bot-1795292735-3673-electr1ne.bothost.tech",
+  BOT_API_URL: (window.GIFTEZ_API_URL || localStorage.getItem("giftez_api_url") || "https://bot-1795292735-3673-electr1ne.bothost.tech"),
   CHANNEL_USERNAME: "gift_e_z",
   SECOND_CHANNEL_USERNAME: "giftezup_tg",
   ADMIN_IDS: [963968579],
