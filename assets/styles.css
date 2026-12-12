@@ -2555,3 +2555,12 @@ body.redesign-inner {
   border-color:rgba(255,255,255,.72);
 }
 .home-popit-teaser { cursor:default; }
+
+
+
+/* Dice — отдельная холодная бирюзовая карточка в быстрых играх. */
+.home-game-dice { background:linear-gradient(145deg,#67e8f9 0%,#1688c7 48%,#10345f 100%); border-color:rgba(125,231,255,.9); }
+.home-game-dice .home-game-art { inset:0 0 18px; }
+.home-game-dice .home-game-art img { width:min(88%,170px); height:90%; object-fit:contain; filter:drop-shadow(0 8px 13px rgba(0,35,75,.38)); }
+.home-game-dice .home-game-shade { background:linear-gradient(180deg,rgba(255,255,255,.04) 0%,rgba(4,45,78,.02) 45%,rgba(3,28,58,.62) 100%); }
+.home-game-dice .home-game-name { text-shadow:0 2px 8px rgba(0,28,58,.5); }

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GiftezUp — Dice</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="assets/styles.css?v=20261209-home-background-v3" />
+  <style>
+    .dice-page{display:flex;flex-direction:column;gap:12px;padding-bottom:24px}
+    .dice-result-card{position:relative;min-height:116px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--border-strong);border-radius:18px;background:radial-gradient(ellipse at 50% 0%,rgba(56,189,248,.17),transparent 68%),var(--panel);}
+    .dice-result-card img{position:absolute;left:12px;bottom:5px;width:54px;height:54px;object-fit:contain;opacity:.85}
+    .dice-result{font-size:clamp(42px,12vw,62px);font-weight:950;letter-spacing:-2px;color:var(--ice-bright);font-variant-numeric:tabular-nums;text-shadow:0 0 24px rgba(56,189,248,.18);line-height:1}
+    .dice-result.win{color:#22c987;text-shadow:0 0 24px rgba(34,201,135,.2)}
+    .dice-result.lose{color:#ef5555;text-shadow:0 0 24px rgba(239,85,85,.2)}
+    .dice-panel{padding:14px;border:1px solid var(--border-strong);border-radius:17px;background:var(--panel)}
+    .dice-scale-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px;font-weight:900;color:var(--text);font-variant-numeric:tabular-nums}
+    .dice-track-wrap{position:relative;padding:0 6px;margin:0 0 8px}
+    .dice-track{height:13px;border-radius:99px;overflow:hidden;background:linear-gradient(to right,#dc343b 0%,#dc343b var(--red-stop),#16a879 var(--red-stop),#16a879 100%);box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
+    .dice-marker{position:absolute;top:50%;left:var(--marker-left,50%);width:23px;height:23px;border-radius:50%;border:3px solid #fff;background:var(--ice-bright);box-shadow:0 0 0 2px var(--ice),0 2px 9px rgba(0,0,0,.45);transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+    .dice-marker.rolling{animation:diceRoll 1.9s cubic-bezier(.12,.72,.18,1) forwards}
+    @keyframes diceRoll{0%{left:0%}12%{left:94%}24%{left:7%}38%{left:88%}52%{left:18%}66%{left:98%}79%{left:32%}90%{left:72%}100%{left:100%}}
+    .dice-range{position:absolute;inset:-10px 0 -10px;width:100%;height:33px;margin:0;opacity:0;cursor:pointer;z-index:3}
+    .dice-ticks{display:flex;justify-content:space-between;margin-top:12px;color:var(--muted);font-size:10px;font-weight:850;font-variant-numeric:tabular-nums}
+    .dice-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .dice-field label{display:block;margin:0 0 6px;font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase}
+    .dice-field-wrap{height:45px;display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid var(--border-strong);border-radius:24px;background:var(--panel-2)}
+    .dice-field-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+    .dice-field-wrap input[readonly]{color:var(--ice-bright)}
+    .dice-field-suffix{font-size:18px;font-weight:900;color:var(--ice-bright)}
+    .dice-chance{margin-top:11px}
+    .dice-bet{margin-top:11px}
+    .dice-presets{display:flex;gap:7px;margin-top:7px}
+    .dice-presets button{flex:1;min-width:0;padding:7px 4px;font-size:11px}
+    .dice-play{width:100%;margin-top:12px;min-height:48px;font-weight:900}
+    .dice-play:disabled{opacity:.55;cursor:default}
+    .dice-message{min-height:18px;text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin-top:9px}
+    .dice-message.win{color:#22c987}.dice-message.lose{color:#ef5555}
+    @media(max-width:360px){.dice-panel{padding:11px}.dice-fields{gap:7px}.dice-field-wrap{padding:0 9px}}
+  </style>
+</head>
+<body class="redesign-inner rz-dice">
+  <div class="app">
+    <div id="headerMount"></div>
+    <div class="sec-row fade-in"><a class="btn-mini-refresh" href="index.html">&lt; Назад</a><span class="pill-ice">DICE</span></div>
+    <section class="dice-page">
+      <div class="dice-result-card">
+        <img src="./dice.png" alt="Dice" onerror="this.style.display='none'" />
+        <div class="dice-result" id="diceResult">00.00</div>
+      </div>
+      <div class="dice-panel">
+        <div class="dice-scale-head"><span>1</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+        <div class="dice-track-wrap" id="diceTrackWrap" style="--red-stop:49.49%;--marker-left:49.49%">
+          <div class="dice-track"></div>
+          <div class="dice-marker" id="diceMarker"></div>
+          <input class="dice-range" id="diceRange" type="range" min="1" max="100" step="1" value="50" aria-label="Выбрать порог выигрыша" />
+        </div>
+        <div class="dice-ticks"><span>1</span><span>100</span></div>
+      </div>
+      <div class="dice-panel">
+        <div class="dice-fields">
+          <div class="dice-field">
+            <label for="diceMultiplier">Множитель</label>
+            <div class="dice-field-wrap"><input id="diceMultiplier" value="1.96" readonly /><span class="dice-field-suffix">×</span></div>
+          </div>
+          <div class="dice-field">
+            <label for="diceThreshold">Больше</label>
+            <div class="dice-field-wrap"><input id="diceThreshold" type="number" min="1" max="100" value="50" inputmode="numeric" /><span class="dice-field-suffix">↔</span></div>
+          </div>
+        </div>
+        <div class="dice-field dice-chance">
+          <label for="diceChance">Шанс на победу</label>
+          <div class="dice-field-wrap"><input id="diceChance" value="51.00" readonly /><span class="dice-field-suffix">%</span></div>
+        </div>
+        <div class="dice-field dice-bet">
+          <label for="diceBet">Ставка</label>
+          <div class="dice-field-wrap"><input id="diceBet" type="number" min="1" max="100000" step="1" value="5" inputmode="decimal" /><span class="dice-field-suffix">★</span></div>
+          <div class="dice-presets">
+            <button type="button" class="btn-soft" data-dice-bet="1">1 ★</button>
+            <button type="button" class="btn-soft" data-dice-bet="10">10 ★</button>
+            <button type="button" class="btn-soft" data-dice-bet="50">50 ★</button>
+            <button type="button" class="btn-soft" data-dice-bet="100">100 ★</button>
+          </div>
+        </div>
+        <button type="button" class="btn-main dice-play" id="dicePlay">Играть</button>
+        <div class="dice-message" id="diceMessage"></div>
+      </div>
+    </section>
+  </div>
+  <script src="assets/app.js?v=20261209-wallet-modal-fix"></script>
+  <script>
+    (() => {
+      let appState = null;
+      let busy = false;
+      const tg = window.Telegram?.WebApp;
+      const range = document.getElementById('diceRange');
+      const thresholdInput = document.getElementById('diceThreshold');
+      const multiplierInput = document.getElementById('diceMultiplier');
+      const chanceInput = document.getElementById('diceChance');
+      const betInput = document.getElementById('diceBet');
+      const trackWrap = document.getElementById('diceTrackWrap');
+      const marker = document.getElementById('diceMarker');
+      const resultEl = document.getElementById('diceResult');
+      const playBtn = document.getElementById('dicePlay');
+      const messageEl = document.getElementById('diceMessage');
+      const clamp = (v,min,max) => Math.min(max,Math.max(min,Math.floor(Number(v)||min)));
+      function updateControls() {
+        const n = clamp(thresholdInput.value,1,100);
+        thresholdInput.value = String(n); range.value = String(n);
+        const chance = 101 - n;
+        const mult = 100 / chance;
+        const pos = n - 1;
+        trackWrap.style.setProperty('--red-stop', `${pos}%`);
+        trackWrap.style.setProperty('--marker-left', `${pos}%`);
+        marker.style.left = `${pos}%`;
+        multiplierInput.value = mult.toFixed(2);
+        chanceInput.value = chance.toFixed(2);
+      }
+      range.addEventListener('input', () => { thresholdInput.value = range.value; updateControls(); });
+      thresholdInput.addEventListener('change', updateControls);
+      thresholdInput.addEventListener('input', () => {
+        const n = clamp(thresholdInput.value,1,100); range.value = String(n); updateControls();
+      });
+      document.querySelectorAll('[data-dice-bet]').forEach(btn => btn.addEventListener('click', () => { betInput.value = btn.dataset.diceBet; }));
+      function setBusy(v) { busy = v; playBtn.disabled = v; range.disabled = v; thresholdInput.disabled = v; betInput.disabled = v; playBtn.textContent = v ? 'Бросаем…' : 'Играть'; }
+      async function play() {
+        if (busy) return;
+        if (!tg?.initData) { toast('Открой игру в Telegram'); return; }
+        const threshold = clamp(thresholdInput.value,1,100);
+        const bet = clamp(betInput.value,1,100000);
+        betInput.value = String(bet);
+        setBusy(true); messageEl.className = 'dice-message'; messageEl.textContent = '';
+        resultEl.className = 'dice-result'; resultEl.textContent = '00.00';
+        marker.classList.remove('rolling'); marker.style.left = `${threshold-1}%`;
+        try {
+          const response = await fetch(apiUrl('/api/dice/play'), {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,threshold,bet_stars:bet})});
+          const data = await response.json();
+          if (!data.ok) { toast(data.message || 'Не удалось бросить'); setBusy(false); return; }
+          marker.classList.remove('rolling'); void marker.offsetWidth; marker.classList.add('rolling');
+          marker.addEventListener('animationend', function finish() {
+            marker.removeEventListener('animationend', finish);
+            marker.classList.remove('rolling');
+            marker.style.left = `${data.roll-1}%`;
+            resultEl.textContent = Number(data.roll).toFixed(2);
+            resultEl.className = `dice-result ${data.won ? 'win' : 'lose'}`;
+            messageEl.className = `dice-message ${data.won ? 'win' : 'lose'}`;
+            messageEl.textContent = data.won ? `Победа! +${data.payout} ★ · x${Number(data.multiplier).toFixed(2)}` : `Не повезло. Выпало ${data.roll} · −${bet} ★`;
+            if (appState) { appState.stars_balance = data.stars_balance; appState.wager_left = data.wager_left; updateStarsDisplay(data.stars_balance); }
+            setBusy(false);
+          }, {once:true});
+        } catch (_) { toast('Ошибка сети'); setBusy(false); }
+      }
+      playBtn.addEventListener('click', play);
+      updateControls();
+      const session = initGiftezPage('home', {onStateReady(fresh) { appState = fresh; if (!appState.dice_unlocked) navigateToPage('index.html'); }});
+      if (!session) return;
+      appState = session.state;
+      if (!appState.dice_unlocked) navigateToPage('index.html');
+    })();
+  </script>
+  <footer class="site-legal-footer"></footer>
+</body>
+</html>

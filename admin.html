@@ -350,7 +350,20 @@
           <button type="button" class="btn-soft btn-sm-act" id="btnPopitPreviewPublic">ВЫКЛ</button>
         </div>
       </div>
-
+<div class="compact-card">
+        <div class="compact-head">
+          <h3>Превью режима «Dice»</h3>
+          <span class="pill-ice">PREVIEW</span>
+        </div>
+        <div class="compact-row">
+          <div><div class="row-title">Моё превью (Админ)</div><div class="row-sub">Открыть Dice только для администратора</div></div>
+          <button type="button" class="btn-soft btn-sm-act" id="btnDicePreviewAdmin">ВЫКЛ</button>
+        </div>
+        <div class="compact-row">
+          <div><div class="row-title">Выкатить для всех</div><div class="row-sub">Показывать Dice всем игрокам</div></div>
+          <button type="button" class="btn-soft btn-sm-act" id="btnDicePreviewPublic">ВЫКЛ</button>
+        </div>
+      </div>
       <div class="compact-card">
         <div class="compact-head">
           <h3>Адвент-календарь</h3>
@@ -508,7 +521,9 @@
           event_snowflakes_enabled: true,
           admin_scratch_xray: false,
           popit_preview_admin: false,
-          popit_preview_public: false
+          popit_preview_public: false,
+          dice_preview_admin: false,
+          dice_preview_public: false
         };
 
       const btnPopitAdm = document.getElementById("btnPopitPreviewAdmin");
@@ -523,322 +538,13 @@
           btnPopitPub.textContent = popPubOn ? "ВКЛ" : "ВЫКЛ";
           btnPopitPub.className = popPubOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
         }
-
-        const snowEnabled = m.event_snowflakes_enabled !== false;
-        const btnSnow = document.getElementById("btnToggleSnowflakes");
-        if (btnSnow) {
-          btnSnow.textContent = snowEnabled ? "ОТКРЫТ" : "ЗАКРЫТ";
-          btnSnow.className = snowEnabled ? "btn-ice-sm btn-sm-act" : "btn-red-sm btn-sm-act";
-        }
-
-        const xrayEnabled = Boolean(m.admin_scratch_xray);
-        const btnXray = document.getElementById("btnToggleScratchXray");
-        if (btnXray) {
-          btnXray.textContent = xrayEnabled ? "ВКЛ" : "ВЫКЛ";
-          btnXray.className = xrayEnabled ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
-        }
-
-        const btnM = document.getElementById("btnModeMaint");
-        const btnU = document.getElementById("btnModeUpd");
-        if (btnM) {
-          btnM.textContent = m.maintenance ? "ВКЛ" : "ВЫКЛ";
-          btnM.className = m.maintenance ? "btn-red-sm btn-sm-act" : "btn-soft btn-sm-act";
-        }
-        if (btnU) {
-          btnU.textContent = m.update ? "ВКЛ" : "ВЫКЛ";
-          btnU.className = m.update ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
-        }
-
-        populateDynamicCaseSelects();
-        syncStockInfo();
+        const btnDiceAdm = document.getElementById("btnDicePreviewAdmin");
+        const btnDicePub = document.getElementById("btnDicePreviewPublic");
+        const diceAdmOn = Boolean(m.dice_preview_admin);
+        const dicePubOn = Boolean(m.dice_preview_public);
+        if (btnDiceAdm) { btnDiceAdm.textContent = diceAdmOn ? "ВКЛ" : "ВЫКЛ"; btnDiceAdm.className = diceAdmOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act"; }
+        if (btnDicePub) { btnDicePub.textContent = dicePubOn ? "ВКЛ" : "ВЫКЛ"; btnDicePub.className = dicePubOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act"; }
       }
-
-      async function adminPost(path, payload = {}) {
-        const initData = window.Telegram?.WebApp?.initData || "";
-        if (!initData) {
-          toast("Открой админку внутри Telegram Mini App");
-          return null;
-        }
-        try {
-          const r = await fetch(apiUrl(path), {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ initData, ...payload })
-          });
-          const data = await r.json();
-          if (!r.ok || !data.ok) {
-            toast(data.message || `Ошибка сервера (${r.status})`);
-            return null;
-          }
-          return data;
-        } catch (err) {
-          toast("Сервер Bothost недоступен");
-          return null;
-        }
-      }
-
-      async function loadPendingIdeasCount() {
-        const d = await adminPost("/api/admin/ideas", { status: "pending" });
-        if (!d || !Array.isArray(d.ideas)) return;
-        const cnt = d.ideas.length;
-        const tabBadge = document.getElementById("admIdeasTabBadge");
-        const chip = document.getElementById("admIdeasPendingChip");
-        if (tabBadge) {
-          tabBadge.style.display = cnt > 0 ? "inline-block" : "none";
-          tabBadge.textContent = String(cnt);
-        }
-        if (chip) {
-          chip.textContent = `${cnt} новых`;
-        }
-      }
-
-      async function togglePopitPreview(scope, btnEl) {
-        if (!appState) return;
-        btnEl.disabled = true;
-        const m = appState.system_modes || {};
-        const cur = scope === "admin" ? Boolean(m.popit_preview_admin) : Boolean(m.popit_preview_public);
-        const d = await adminPost("/api/admin/popit_preview", { scope, enabled: !cur });
-        btnEl.disabled = false;
-        if (d && d.system_modes) {
-          appState.system_modes = d.system_modes;
-          appState.preview_unlocked = Boolean(d.preview_unlocked);
-          saveCache(appState);
-          syncModeLabels();
-          toast(d.message || "Готово");
-        }
-      }
-
-      async function toggleMode(modeName, btnEl) {
-        if (!appState) return;
-        btnEl.disabled = true;
-        const cur = Boolean((appState.system_modes || {})[modeName]);
-        const d = await adminPost("/api/admin/mode", { mode: modeName, enabled: !cur });
-        btnEl.disabled = false;
-        if (d && d.system_modes) {
-          appState.system_modes = d.system_modes;
-          saveCache(appState);
-          syncModeLabels();
-          toast(
-            modeName === "update"
-              ? `Обновление: ${d.system_modes.update ? "ВКЛ" : "ВЫКЛ"}`
-              : `Техработы: ${d.system_modes.maintenance ? "ВКЛ" : "ВЫКЛ"}`
-          );
-        }
-      }
-
-      async function updateCaseStock(actionType, btnEl) {
-        const case_id = document.getElementById("admStockCaseSelect").value;
-        const amount = Math.max(1, Math.floor(Number(document.getElementById("admStockAmountInput").value || 0)));
-        if (!amount) {
-          toast("Укажи количество");
-          return;
-        }
-        btnEl.disabled = true;
-        const d = await adminPost("/api/admin/restock_case", { case_id, action: actionType, amount });
-        btnEl.disabled = false;
-        if (d) {
-          toast(d.message || "Запас обновлён");
-          await session.syncFromServer();
-          syncStockInfo();
-        }
-      }
-
-      async function loadRequests() {
-        const box = document.getElementById("admReqsList");
-        const badge = document.getElementById("admReqsCountBadge");
-        const d = await adminPost("/api/admin/requests", {});
-        if (!d) return;
-        const list = Array.isArray(d.requests) ? d.requests : [];
-        const pendingCnt = list.filter((r) => r.status !== "done").length;
-
-        if (badge) {
-          badge.style.display = pendingCnt > 0 ? "inline-block" : "none";
-          badge.textContent = String(pendingCnt);
-        }
-
-        if (!list.length) {
-          box.innerHTML = `<div class="empty-box" style="padding:14px;">Активных заявок на вывод нет</div>`;
-          return;
-        }
-
-        box.innerHTML = list
-          .map(
-            (req) => `
-              <div class="compact-row" style="flex-direction:column;align-items:stretch;gap:7px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <div>
-                    <div class="row-title">${Number(req.cost_stars)} ★ → Выдать: ${Number(req.payout_stars)} ★</div>
-                    <div class="row-sub">${escapeHtml(req.breakdown)}</div>
-                    <div class="row-sub">@${escapeHtml(req.username)} · ID ${req.user_id}</div>
-                  </div>
-                  <span class="req-badge ${req.status === "done" ? "done" : "processing"}">${req.status === "done" ? "Выполнено" : "В работе"}</span>
-                </div>
-                <div class="grid-2">
-                  <button type="button" class="btn-ice-sm btn-sm-act" data-done-id="${escapeHtml(req.id)}">Выдано</button>
-                  <button type="button" class="btn-red-sm btn-sm-act" data-del-id="${escapeHtml(req.id)}">Удалить</button>
-                </div>
-              </div>
-            `
-          )
-          .join("");
-
-        box.querySelectorAll("[data-done-id]").forEach((b) => {
-          b.onclick = async () => {
-            const id = b.getAttribute("data-done-id");
-            b.disabled = true;
-            const out = await adminPost("/api/admin/complete", { request_id: id });
-            b.disabled = false;
-            if (out) {
-              toast("Отмечено как выдано");
-              loadRequests();
-            }
-          };
-        });
-
-        box.querySelectorAll("[data-del-id]").forEach((b) => {
-          b.onclick = async () => {
-            const id = b.getAttribute("data-del-id");
-            b.disabled = true;
-            const out = await adminPost("/api/admin/delete_request", { request_id: id });
-            b.disabled = false;
-            if (out) {
-              toast("Заявка удалена");
-              loadRequests();
-            }
-          };
-        });
-      }
-
-      const session = initGiftezPage("admin", {
-        requireAdmin: true,
-        onStateReady(fresh) {
-          appState = fresh;
-          syncModeLabels();
-        }
-      });
-      if (!session) return;
-      appState = session.state;
-      syncModeLabels();
-      loadRequests();
-      loadPendingIdeasCount();
-      let arenaBotEnabled = true;
-      function paintArenaBotEnabled() {
-        const btn = document.getElementById("arenaBotEnabled");
-        btn.textContent = arenaBotEnabled ? "ВКЛ" : "ВЫКЛ";
-        btn.className = arenaBotEnabled ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
-      }
-      async function loadArenaBotSettings() {
-        const d = await adminPost("/api/admin/arena_bot/get");
-        if (!d || !d.settings) return;
-        const c = d.settings;
-        arenaBotEnabled = Boolean(c.enabled);
-        document.getElementById("arenaBotWait").value = c.wait_seconds;
-        document.getElementById("arenaBotUpgradeChance").value = c.upgrade_chance;
-        document.getElementById("arenaBotMaxMultiplier").value = c.max_multiplier;
-        document.getElementById("arenaBotMinBet").value = c.min_bet;
-        document.getElementById("arenaBotMaxBet").value = c.max_bet;
-        document.getElementById("arenaBotMinPercent").value = c.min_percent;
-        document.getElementById("arenaBotMaxPercent").value = c.max_percent;
-        document.getElementById("arenaBotSaveStatus").textContent = `Текущие настройки загружены · ожидание ${c.wait_seconds} сек.`;
-        paintArenaBotEnabled();
-      }
-      document.getElementById("arenaBotEnabled").onclick = () => { arenaBotEnabled = !arenaBotEnabled; paintArenaBotEnabled(); };
-      document.getElementById("arenaBotSave").onclick = async () => {
-        const btn = document.getElementById("arenaBotSave");
-        const payload = {
-          enabled: arenaBotEnabled,
-          wait_seconds: document.getElementById("arenaBotWait").value,
-          upgrade_chance: document.getElementById("arenaBotUpgradeChance").value,
-          max_multiplier: document.getElementById("arenaBotMaxMultiplier").value,
-          min_bet: document.getElementById("arenaBotMinBet").value,
-          max_bet: document.getElementById("arenaBotMaxBet").value,
-          min_percent: document.getElementById("arenaBotMinPercent").value,
-          max_percent: document.getElementById("arenaBotMaxPercent").value
-        };
-        const minPercent = Number(payload.min_percent);
-        const maxPercent = Number(payload.max_percent);
-        const minBet = Number(payload.min_bet);
-        const maxBet = Number(payload.max_bet);
-        const chance = Number(payload.upgrade_chance);
-        const multiplier = Number(payload.max_multiplier);
-        if (!Number.isFinite(Number(payload.wait_seconds)) || Number(payload.wait_seconds) < 1 || Number(payload.wait_seconds) > 3600 ||
-            !Number.isInteger(chance) || chance < 0 || chance > 100 ||
-            !Number.isFinite(multiplier) || multiplier < 1 || multiplier > 100 ||
-            !Number.isInteger(minBet) || !Number.isInteger(maxBet) || minBet < 1 || maxBet > 100000000 || minBet > maxBet ||
-            !Number.isInteger(minPercent) || !Number.isInteger(maxPercent) ||
-            minPercent < 1 || maxPercent > 1000 || minPercent > maxPercent) {
-          toast("Проверь настройки: шанс 0–100%, множитель 1–100, ставки и проценты — в допустимых диапазонах");
-          return;
-        }
-        btn.disabled = true;
-        const d = await adminPost("/api/admin/arena_bot/save", payload);
-        btn.disabled = false;
-        if (d && d.settings) {
-          document.getElementById("arenaBotSaveStatus").textContent = d.message;
-          toast(d.message || "Настройки сохранены");
-          await loadArenaBotSettings();
-        }
-      };
-      loadArenaBotSettings();
-
-      const btnAdventUnlock = document.getElementById("btnAdventFutureUnlock");
-      let adventFutureEnabled = false;
-      if (btnAdventUnlock) {
-        adminPost("/api/admin/advent_control", { action: "status" }).then((adventStatus) => {
-          if (!adventStatus) return;
-          adventFutureEnabled = Boolean(adventStatus.enabled);
-          btnAdventUnlock.textContent = adventFutureEnabled ? "ВКЛ" : "ВЫКЛ";
-          btnAdventUnlock.className = adventFutureEnabled ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
-        });
-        btnAdventUnlock.onclick = async () => {
-          const nextEnabled = !adventFutureEnabled;
-          btnAdventUnlock.disabled = true;
-          const d = await adminPost("/api/admin/advent_control", { action: "toggle_future", enabled: nextEnabled });
-          btnAdventUnlock.disabled = false;
-          if (d) {
-            adventFutureEnabled = Boolean(d.enabled);
-            btnAdventUnlock.textContent = adventFutureEnabled ? "ВКЛ" : "ВЫКЛ";
-            btnAdventUnlock.className = adventFutureEnabled ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
-            toast(d.message || "Настройка календаря обновлена");
-          }
-        };
-      }
-      const btnAdventResetUser = document.getElementById("btnAdventResetUser");
-      const adventResetUserInput = document.getElementById("admAdventResetUserInput");
-      if (btnAdventResetUser) {
-        btnAdventResetUser.onclick = async () => {
-          const username = (adventResetUserInput?.value || "").trim().replace(/^@/, "");
-          if (!username) { toast("Укажи @username игрока"); return; }
-          if (!confirm(`Сбросить календарь только для @${username}?`)) return;
-          btnAdventResetUser.disabled = true;
-          const d = await adminPost("/api/admin/advent_control", { action: "reset_user", username });
-          btnAdventResetUser.disabled = false;
-          if (d) toast(d.message || (d.ok ? "Календарь игрока сброшен" : "Не удалось сбросить календарь"));
-        };
-      }
-
-      const btnAdventResetSelf = document.getElementById("btnAdventResetSelf");
-      if (btnAdventResetSelf) {
-        btnAdventResetSelf.onclick = async () => {
-          if (!confirm("Сбросить только твой календарь администратора?")) return;
-          btnAdventResetSelf.disabled = true;
-          const d = await adminPost("/api/admin/advent_control", { action: "reset_self" });
-          btnAdventResetSelf.disabled = false;
-          if (d) {
-            adventFutureEnabled = false;
-            if (btnAdventUnlock) {
-              btnAdventUnlock.textContent = "ВЫКЛ";
-              btnAdventUnlock.className = "btn-soft btn-sm-act";
-            }
-            toast(d.message || (d.ok ? "Твой календарь сброшен" : "Не удалось сбросить календарь"));
-          }
-        };
-      }
-
-      const btnPopitAdm = document.getElementById("btnPopitPreviewAdmin");
-      const btnPopitPub = document.getElementById("btnPopitPreviewPublic");
-      if (btnPopitAdm) btnPopitAdm.onclick = () => togglePopitPreview("admin", btnPopitAdm);
-      if (btnPopitPub) btnPopitPub.onclick = () => togglePopitPreview("public", btnPopitPub);
 
       async function mutateUserBadge(actionType, btnEl) {
         const username = document.getElementById("admBadgeUserInput").value.trim();
@@ -977,6 +683,26 @@
           toast(!curEnabled ? "Начисление снежинок открыто" : "Начисление снежинок закрыто (скрыто от игроков)");
         }
       };
+
+      async function toggleDicePreview(scope, button) {
+        if (!appState) return;
+        const key = scope === "admin" ? "dice_preview_admin" : "dice_preview_public";
+        const enabled = !Boolean((appState.system_modes || {})[key]);
+        button.disabled = true;
+        const d = await adminPost("/api/admin/dice_preview", { scope, enabled });
+        button.disabled = false;
+        if (d) {
+          appState.system_modes = d.system_modes || { ...(appState.system_modes || {}), [key]: enabled };
+          appState.dice_unlocked = Boolean(appState.system_modes.dice_preview_public || (appState.is_admin && appState.system_modes.dice_preview_admin));
+          saveCache(appState);
+          syncModeLabels();
+          toast(d.message || "Настройки Dice обновлены");
+        }
+      }
+      const btnDicePreviewAdmin = document.getElementById("btnDicePreviewAdmin");
+      const btnDicePreviewPublic = document.getElementById("btnDicePreviewPublic");
+      if (btnDicePreviewAdmin) btnDicePreviewAdmin.onclick = () => toggleDicePreview("admin", btnDicePreviewAdmin);
+      if (btnDicePreviewPublic) btnDicePreviewPublic.onclick = () => toggleDicePreview("public", btnDicePreviewPublic);
 
       const btnResetHistory = document.getElementById("admResetGamesHistoryBtn");
       btnResetHistory.onclick = async () => {

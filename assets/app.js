@@ -565,15 +565,22 @@ function cleanUsername(v) {
   return String(v || "").trim().replace(/^@+/, "").replace(/[^a-zA-Z0-9_]/g, "");
 }
 
+function getUserCacheKey() {
+  // Telegram WebView may preserve sessionStorage between account switches.
+  // Never reuse one player's cached balance/profile for another player.
+  const uid = getCurrentTgUserId();
+  return `${GIFTEZ_CONFIG.CACHE_KEY}_v14_${uid || "guest"}`;
+}
+
 function saveCache(state) {
   try {
-    sessionStorage.setItem(GIFTEZ_CONFIG.CACHE_KEY, JSON.stringify(state));
+    sessionStorage.setItem(getUserCacheKey(), JSON.stringify(state));
   } catch (_) {}
 }
 
 function loadCache() {
   try {
-    const raw = sessionStorage.getItem(GIFTEZ_CONFIG.CACHE_KEY);
+    const raw = sessionStorage.getItem(getUserCacheKey());
     return raw ? JSON.parse(raw) : null;
   } catch (_) {
     return null;

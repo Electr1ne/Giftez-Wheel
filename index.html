@@ -266,6 +266,7 @@
         // оба выключены — карточка скрыта, плашка «Скоро появится» возвращается.
         // Значение приходит из свежего /api/state (запрос без кэширования).
         const popitUnlocked = appState.preview_unlocked === true;
+        const diceUnlocked = appState.dice_unlocked === true;
         const paidCasesCount = Array.isArray(appState.cases)
           ? appState.cases.filter((c) => !c.is_daily && c.id !== "daily").length
           : 4;
@@ -308,6 +309,12 @@
               </div>
             </a>
 
+            ${diceUnlocked ? `
+              <a class="upgrade-card-banner fade-in" href="dice.html">
+                <div><h3>Dice</h3><p>Выбери число и испытай удачу в броске</p></div>
+                <div class="upgrade-badge-box"><img src="./dice.png" class="banner-mode-icon" style="width:38px;height:38px;object-fit:contain;" alt="" /><span>СОЛО</span></div>
+              </a>
+            ` : ``}
             ${popitUnlocked ? `
               <a class="upgrade-card-banner fade-in" href="popit.html">
                 <div>
@@ -354,21 +361,17 @@
             <div class="home-section-head">
               <div class="home-section-title"><span class="home-section-emoji">⚡</span><span>Быстрые игры</span></div>
             </div>
-            ${popitUnlocked ? `
-              <div class="home-feature-grid">
+            <div class="home-feature-grid">
+              ${diceUnlocked ? `
+                <a class="home-game-card home-game-dice" href="dice.html" aria-label="Dice">
+                  <div class="home-game-art"><img src="./dice.png" alt="Dice" /></div><div class="home-game-shade"></div><div class="home-game-name">Dice</div>
+                </a>` : ``}
+              ${popitUnlocked ? `
                 <a class="home-game-card home-game-popit" href="popit.html" aria-label="Поп-ит">
-                  <div class="home-game-art"><img src="./popit.png" alt="Поп-ит" /></div>
-                  <div class="home-game-shade"></div>
-                  <div class="home-game-name">Поп-ит</div>
-                </a>
-              </div>
-            ` : `
-              <div class="home-soon-card" aria-label="Поп-ит — скоро">
-                <div class="home-soon-icon">🎮</div>
-                <div class="home-soon-copy"><b>Скоро появится</b><span>Новый игровой режим готовится</span></div>
-                <span class="home-soon-pill">Скоро</span>
-              </div>
-            `}
+                  <div class="home-game-art"><img src="./popit.png" alt="Поп-ит" /></div><div class="home-game-shade"></div><div class="home-game-name">Поп-ит</div>
+                </a>` : ``}
+            </div>
+
           </section>
 
           <section class="home-section fade-in">
