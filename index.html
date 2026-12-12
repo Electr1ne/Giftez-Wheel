@@ -362,10 +362,6 @@
               <div class="home-section-title"><span class="home-section-emoji">⚡</span><span>Быстрые игры</span></div>
             </div>
             <div class="home-feature-grid">
-              ${diceUnlocked ? `
-                <a class="home-game-card home-game-dice" href="dice.html" aria-label="Dice">
-                  <div class="home-game-art"><img src="./dice.png" alt="Dice" /></div><div class="home-game-shade"></div><div class="home-game-name">Dice</div>
-                </a>` : ``}
               ${popitUnlocked ? `
                 <a class="home-game-card home-game-popit" href="popit.html" aria-label="Поп-ит">
                   <div class="home-game-art"><img src="./popit.png" alt="Поп-ит" /></div><div class="home-game-shade"></div><div class="home-game-name">Поп-ит</div>
@@ -375,6 +371,10 @@
                   <div class="home-soon-copy"><b>Новые игровые режимы</b><span>Готовятся к запуску</span></div>
                   <span class="home-soon-pill">Скоро</span>
                 </div>`}
+              ${diceUnlocked ? `
+                <a class="home-game-card home-game-dice" href="dice.html" aria-label="Dice" ${popitUnlocked ? '' : 'style="grid-column:1 / -1;"'}>
+                  <div class="home-game-art"><img src="./dice.png" alt="Dice" /></div><div class="home-game-shade"></div><div class="home-game-name">Dice</div>
+                </a>` : ``}
             </div>
 
           </section>
