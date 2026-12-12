@@ -620,6 +620,12 @@
           dice_preview_public: false
         };
 
+      const btnMaintLabel = document.getElementById("btnModeMaint");
+        if (btnMaintLabel) {
+          const maintOn = Boolean(m.maintenance);
+          btnMaintLabel.textContent = maintOn ? "ВКЛ" : "ВЫКЛ";
+          btnMaintLabel.className = maintOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+        }
       const btnPopitAdm = document.getElementById("btnPopitPreviewAdmin");
         const btnPopitPub = document.getElementById("btnPopitPreviewPublic");
         const popAdmOn = Boolean(m.popit_preview_admin);
@@ -797,6 +803,119 @@
       const btnDicePreviewPublic = document.getElementById("btnDicePreviewPublic");
       if (btnDicePreviewAdmin) btnDicePreviewAdmin.onclick = () => toggleDicePreview("admin", btnDicePreviewAdmin);
       if (btnDicePreviewPublic) btnDicePreviewPublic.onclick = () => toggleDicePreview("public", btnDicePreviewPublic);
+
+      // ---- Поп-ит: превью для админа и для всех ----
+      async function togglePopitPreview(scope, button) {
+        if (!appState) return;
+        const key = scope === "admin" ? "popit_preview_admin" : "popit_preview_public";
+        const enabled = !Boolean((appState.system_modes || {})[key]);
+        button.disabled = true;
+        const d = await adminPost("/api/admin/popit_preview", { scope, enabled });
+        button.disabled = false;
+        if (d) {
+          appState.system_modes = d.system_modes || { ...(appState.system_modes || {}), [key]: enabled };
+          saveCache(appState);
+          syncModeLabels();
+          toast(d.message || "Превью Поп-ит обновлено");
+        }
+      }
+      const btnPopitAdminEl = document.getElementById("btnPopitPreviewAdmin");
+      const btnPopitPublicEl = document.getElementById("btnPopitPreviewPublic");
+      if (btnPopitAdminEl) btnPopitAdminEl.onclick = () => togglePopitPreview("admin", btnPopitAdminEl);
+      if (btnPopitPublicEl) btnPopitPublicEl.onclick = () => togglePopitPreview("public", btnPopitPublicEl);
+
+      // ---- Адвент ----
+      const btnAdventFuture = document.getElementById("btnAdventFutureUnlock");
+      const btnAdventResetUser = document.getElementById("btnAdventResetUser");
+      const btnAdventResetSelf = document.getElementById("btnAdventResetSelf");
+      async function syncAdventFutureLabel() {
+        if (!btnAdventFuture) return;
+        const d = await adminPost("/api/admin/advent_control", { action: "status" });
+        if (d) {
+          const on = Boolean(d.enabled);
+          btnAdventFuture.textContent = on ? "ВКЛ" : "ВЫКЛ";
+          btnAdventFuture.className = on ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+        }
+      }
+      if (btnAdventFuture) btnAdventFuture.onclick = async () => {
+        const on = btnAdventFuture.textContent.trim() === "ВКЛ";
+        btnAdventFuture.disabled = true;
+        const d = await adminPost("/api/admin/advent_control", { action: "toggle_future", enabled: !on });
+        btnAdventFuture.disabled = false;
+        if (d) { await syncAdventFutureLabel(); toast(d.message || "Готово"); }
+      };
+      if (btnAdventResetSelf) btnAdventResetSelf.onclick = async () => {
+        btnAdventResetSelf.disabled = true;
+        const d = await adminPost("/api/admin/advent_control", { action: "reset_self" });
+        btnAdventResetSelf.disabled = false;
+        if (d) { await syncAdventFutureLabel(); toast(d.message || "Календарь сброшен"); }
+      };
+      if (btnAdventResetUser) btnAdventResetUser.onclick = async () => {
+        const username = (document.getElementById("admAdventResetUserInput")?.value || "").trim();
+        if (!username) { toast("Укажи @username игрока"); return; }
+        btnAdventResetUser.disabled = true;
+        const d = await adminPost("/api/admin/advent_control", { action: "reset_user", username });
+        btnAdventResetUser.disabled = false;
+        if (d) toast(d.message || "Календарь игрока сброшен");
+      };
+
+      // ---- Арена: настройки бота ----
+      let arenaBotOn = true;
+      function fillArenaBot(cfg) {
+        if (!cfg) return;
+        arenaBotOn = Boolean(cfg.enabled);
+        const b = document.getElementById("arenaBotEnabled");
+        if (b) {
+          b.textContent = arenaBotOn ? "ВКЛ" : "ВЫКЛ";
+          b.className = arenaBotOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+        }
+        const put = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+        put("arenaBotWait", cfg.wait_seconds);
+        put("arenaBotUpgradeChance", cfg.upgrade_chance);
+        put("arenaBotMaxMultiplier", cfg.max_multiplier);
+        put("arenaBotMinBet", cfg.min_bet);
+        put("arenaBotMaxBet", cfg.max_bet);
+        put("arenaBotMinPercent", cfg.min_percent);
+        put("arenaBotMaxPercent", cfg.max_percent);
+      }
+      async function loadArenaBot() {
+        const d = await adminPost("/api/admin/arena_bot/get", {});
+        if (d) {
+          fillArenaBot(d.settings);
+          const st = document.getElementById("arenaBotSaveStatus");
+          if (st) st.textContent = "Настройки загружены";
+        }
+      }
+      async function saveArenaBot() {
+        const val = (id) => document.getElementById(id)?.value;
+        const btn = document.getElementById("arenaBotSave");
+        const st = document.getElementById("arenaBotSaveStatus");
+        btn.disabled = true;
+        const d = await adminPost("/api/admin/arena_bot/save", {
+          enabled: arenaBotOn,
+          wait_seconds: val("arenaBotWait"),
+          upgrade_chance: val("arenaBotUpgradeChance"),
+          max_multiplier: val("arenaBotMaxMultiplier"),
+          min_bet: val("arenaBotMinBet"),
+          max_bet: val("arenaBotMaxBet"),
+          min_percent: val("arenaBotMinPercent"),
+          max_percent: val("arenaBotMaxPercent")
+        });
+        btn.disabled = false;
+        if (d) {
+          fillArenaBot(d.settings);
+          if (st) st.textContent = "Сохранено";
+          toast(d.message || "Настройки бота арены сохранены");
+        }
+      }
+      const btnArenaEnabledEl = document.getElementById("arenaBotEnabled");
+      if (btnArenaEnabledEl) btnArenaEnabledEl.onclick = () => {
+        arenaBotOn = !arenaBotOn;
+        btnArenaEnabledEl.textContent = arenaBotOn ? "ВКЛ" : "ВЫКЛ";
+        btnArenaEnabledEl.className = arenaBotOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+      };
+      const btnArenaSaveEl = document.getElementById("arenaBotSave");
+      if (btnArenaSaveEl) btnArenaSaveEl.onclick = saveArenaBot;
 
       const btnResetHistory = document.getElementById("admResetGamesHistoryBtn");
       btnResetHistory.onclick = async () => {
@@ -1037,6 +1156,8 @@
           populateDynamicCaseSelects();
           syncStockInfo();
           syncModeLabels();
+          syncAdventFutureLabel();
+          loadArenaBot();
           await loadRequests();
         }
       });
