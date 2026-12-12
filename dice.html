@@ -13,6 +13,10 @@
     .dice-result{font-size:clamp(42px,12vw,62px);font-weight:950;letter-spacing:-2px;color:var(--ice-bright);font-variant-numeric:tabular-nums;text-shadow:0 0 24px rgba(56,189,248,.18);line-height:1}
     .dice-result.win{color:#22c987;text-shadow:0 0 24px rgba(34,201,135,.2)}
     .dice-result.lose{color:#ef5555;text-shadow:0 0 24px rgba(239,85,85,.2)}
+    .dice-win{margin-top:6px;min-height:22px;font-size:17px;font-weight:950;letter-spacing:-.2px;text-align:center;font-variant-numeric:tabular-nums;opacity:0;transform:translateY(4px);transition:opacity .25s ease,transform .25s ease}
+    .dice-win.show{opacity:1;transform:translateY(0)}
+    .dice-win.win{color:#22c987}.dice-win.lose{color:#ef5555}
+    .dice-win small{display:block;margin-top:3px;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:0}
     .dice-panel{padding:14px;border:1px solid var(--border-strong);border-radius:17px;background:var(--panel)}
     .dice-scale-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px;font-weight:900;color:var(--text);font-variant-numeric:tabular-nums}
     .dice-track-wrap{position:relative;padding:0 6px;margin:0 0 8px}
@@ -51,6 +55,7 @@
       <div class="dice-result-card">
         <img src="./dice.png" alt="Dice" onerror="this.style.display='none'" />
         <div class="dice-result" id="diceResult">00.00</div>
+        <div class="dice-win" id="diceWin"></div>
       </div>
       <div class="dice-panel">
         <div class="dice-scale-head"><span>1</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
@@ -65,7 +70,7 @@
         <div class="dice-fields">
           <div class="dice-field">
             <label for="diceMultiplier">Множитель</label>
-            <div class="dice-field-wrap"><input id="diceMultiplier" value="1.96" readonly /><span class="dice-field-suffix">×</span></div>
+            <div class="dice-field-wrap"><input id="diceMultiplier" type="text" inputmode="decimal" value="1.96" /><span class="dice-field-suffix">×</span></div>
           </div>
           <div class="dice-field">
             <label for="diceThreshold">Больше</label>
@@ -74,7 +79,7 @@
         </div>
         <div class="dice-field dice-chance">
           <label for="diceChance">Шанс на победу</label>
-          <div class="dice-field-wrap"><input id="diceChance" value="51.00" readonly /><span class="dice-field-suffix">%</span></div>
+          <div class="dice-field-wrap"><input id="diceChance" type="text" inputmode="decimal" value="51.00" /><span class="dice-field-suffix">%</span></div>
         </div>
         <div class="dice-field dice-bet">
           <label for="diceBet">Ставка</label>
@@ -108,6 +113,7 @@
       const resultEl = document.getElementById('diceResult');
       const playBtn = document.getElementById('dicePlay');
       const messageEl = document.getElementById('diceMessage');
+      const winEl = document.getElementById('diceWin');
       const multWrap = multiplierInput.parentElement;
       const chanceWrap = chanceInput.parentElement;
       const ROLL_MS = 2000;
@@ -140,6 +146,25 @@
 
       range.addEventListener('input', () => { thresholdInput.value = range.value; updateControls(true); });
       thresholdInput.addEventListener('change', () => updateControls(true));
+      const toNum = (el) => Number(String(el.value).replace(',', '.').trim());
+      const clampRound = (v) => Math.min(100, Math.max(1, Math.round(v)));
+      chanceInput.addEventListener('change', () => {
+        const c = toNum(chanceInput);
+        if (Number.isFinite(c) && c > 0 && c < 100) {
+          thresholdInput.value = String(clampRound(101 - c));
+        }
+        updateControls(true);
+      });
+      multiplierInput.addEventListener('change', () => {
+        const m = toNum(multiplierInput);
+        if (Number.isFinite(m) && m > 1) {
+          const c = 100 / m;
+          thresholdInput.value = String(clampRound(101 - c));
+        }
+        updateControls(true);
+      });
+      // Enter в любом из полей применяет значение
+      [chanceInput, multiplierInput, thresholdInput, betInput].forEach(el => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.blur(); }));
       thresholdInput.addEventListener('input', () => {
         const n = clamp(thresholdInput.value,1,100);
         range.value = String(n);
@@ -152,6 +177,8 @@
         playBtn.disabled = v;
         range.disabled = v;
         thresholdInput.disabled = v;
+        chanceInput.disabled = v;
+        multiplierInput.disabled = v;
         betInput.disabled = v;
         playBtn.textContent = v ? 'Бросаем…' : 'Играть';
       }
@@ -183,6 +210,15 @@
         resultEl.textContent = fmt(data.roll);
         resultEl.className = `dice-result ${data.won ? 'win' : 'lose'} pop`;
         marker.style.left = `${data.roll - 1}%`;
+        const net = Number(data.net ?? (data.won ? data.payout - bet : -bet));
+        const mult = Number(data.multiplier).toFixed(2);
+        if (data.won) {
+          winEl.className = 'dice-win win show';
+          winEl.innerHTML = `Выигрыш +${net} ★<small>ставка ${bet} ★ · выплата ${data.payout} ★ · x${mult}</small>`;
+        } else {
+          winEl.className = 'dice-win lose show';
+          winEl.innerHTML = `Проигрыш −${bet} ★<small>шанс ${Number(data.chance).toFixed(2)}% · выпало ${fmt(data.roll)}</small>`;
+        }
         messageEl.className = `dice-message ${data.won ? 'win' : 'lose'}`;
         messageEl.textContent = data.won
           ? `Победа! +${data.payout} ★ · x${Number(data.multiplier).toFixed(2)}`
@@ -204,6 +240,7 @@
         setBusy(true);
         messageEl.className = 'dice-message';
         messageEl.textContent = '';
+        winEl.className = 'dice-win'; winEl.innerHTML = '';
         startRolling();
         let data;
         try {
@@ -225,6 +262,7 @@
           stopRolling();
           resultEl.className = 'dice-result';
           resultEl.textContent = '00.00';
+          winEl.className = 'dice-win'; winEl.innerHTML = '';
           toast(data.message || 'Не удалось бросить');
           setBusy(false);
           return;
