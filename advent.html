@@ -584,6 +584,7 @@
 
       function statusLine(d) {
         if (d.claimed) return { text: "Получено", cls: "pill-ice" };
+        if (d.state === "available" && d.admin_missed) return { text: "Пропущено · доступно администратору", cls: "pill-ice" };
         if (d.state === "available") return { text: d.admin_unlocked ? "Открыто администратором" : "Доступно сегодня", cls: "pill-ice" };
         if (d.state === "missed") return { text: "Пропущено", cls: "pill-ice" };
         return { text: `Откроется ${d.date_str}`, cls: "pill-ice" };
@@ -624,7 +625,7 @@
           </div>
           <div><span class="${st.cls}">${escapeHtml(st.text)}</span></div>
           ${rewardRowsHtml(d)}
-          ${minDep > 0 ? `<div class="note-box" style="padding:8px 10px;font-size:12px;">Условие: депозит от <b>${minDep} ★</b> в этот день (МСК)${isToday && d.deposit_met ? " — <b>выполнено ✓</b>" : ""}.</div>` : ""}
+          ${minDep > 0 && d.admin_bypass_deposit ? `<div class="note-box" style="padding:8px 10px;font-size:12px;">Условие депозита от <b>${minDep} ★</b> для администратора не требуется.</div>` : (minDep > 0 ? `<div class="note-box" style="padding:8px 10px;font-size:12px;">Условие: депозит от <b>${minDep} ★</b> в этот день (МСК)${isToday && d.deposit_met ? " — <b>выполнено ✓</b>" : ""}.</div>` : "")}
           <div class="adv-sheet-actions">${actions}</div>`;
 
         document.getElementById("advSheetClose").onclick = closeSheet;
