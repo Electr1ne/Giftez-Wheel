@@ -9,7 +9,7 @@
   <style>
     .adm-tabs-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
       padding: 4px;
       border-radius: 15px;
@@ -115,7 +115,7 @@
     .rz-admin .note-box{padding:9px 10px}
     .rz-admin .compact-row>*{min-width:0}
     @media(max-width:390px){
-      .rz-admin .adm-tabs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .rz-admin .adm-tabs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
       .rz-admin .adm-tab-btn{font-size:10px;gap:2px}
       .rz-admin .compact-row{align-items:stretch;flex-wrap:wrap}
       .rz-admin .compact-row>button,.rz-admin .compact-row>a{flex:1 1 125px}
@@ -133,8 +133,15 @@
     .rz-admin .compact-head .pill-ice { border-color: rgba(154, 190, 255, .25); }
     .rz-admin .adm-tab-btn.active { background: linear-gradient(135deg, rgba(120, 145, 255, .18), rgba(115, 204, 232, .10)); }
     .rz-admin .compact-row { border-color: rgba(150, 180, 230, .13); }
-    .rz-admin .bottom-nav-wrap { z-index: 120; }
-    .rz-admin .app { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+    .rz-admin .bottom-nav-wrap {
+      z-index: 9999 !important;
+      display: block !important;
+      pointer-events: auto !important;
+      bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    }
+    .rz-admin .bottom-nav { pointer-events: auto; }
+    .rz-admin .bottom-nav .nav-tab { pointer-events: auto; touch-action: manipulation; }
+    .rz-admin .app { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
   </style>
 </head>
 <body class="redesign-inner rz-admin">
@@ -519,6 +526,9 @@
         if (!appState || !Array.isArray(appState.cases)) return;
         const sel = document.getElementById("admStockCaseSelect");
         const chip = document.getElementById("stockStatusChip");
+        // Блок управления запасами может отсутствовать в конкретной сборке.
+        // Его отсутствие не должно останавливать инициализацию всей админки.
+        if (!sel || !chip) return;
         const found = appState.cases.find((c) => c.id === sel.value);
         if (found && typeof found.max_opens === "number") {
           const rem = typeof found.remaining === "number" ? found.remaining : found.max_opens;
@@ -861,8 +871,8 @@
       if (stockCaseSelect) stockCaseSelect.onchange = syncStockInfo;
       const btnRestockAdd = document.getElementById("admRestockAddBtn");
       const btnStockTotal = document.getElementById("admStockSetTotalBtn");
-      btnRestockAdd.onclick = () => updateCaseStock("add", btnRestockAdd);
-      btnStockTotal.onclick = () => updateCaseStock("set_total", btnStockTotal);
+      if (btnRestockAdd) btnRestockAdd.onclick = () => updateCaseStock("add", btnRestockAdd);
+      if (btnStockTotal) btnStockTotal.onclick = () => updateCaseStock("set_total", btnStockTotal);
 
       const gameModeSelect = document.getElementById("admGameModeSelect");
       const gameModeToggle = document.getElementById("admGameModeToggle");

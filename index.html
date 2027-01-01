@@ -120,8 +120,10 @@
         // оба выключены — карточка скрыта, плашка «Скоро появится» возвращается.
         // Значение приходит из свежего /api/state (запрос без кэширования).
         const disabledModes = new Set(appState.system_modes?.disabled_modes || []);
-        const popitUnlocked = appState.preview_unlocked === true && !disabledModes.has("popit");
-        const diceUnlocked = appState.dice_unlocked === true && !disabledModes.has("dice");
+        // Режимы уже реализованы — показываем их как доступные игровые разделы,
+        // а глобальное отключение администратора по-прежнему соблюдаем.
+        const popitUnlocked = !disabledModes.has("popit");
+        const diceUnlocked = !disabledModes.has("dice");
         const upgraderEnabled = !disabledModes.has("upgrader");
         const avalancheEnabled = !disabledModes.has("avalanche");
         const casesEnabled = !disabledModes.has("cases");
@@ -161,13 +163,7 @@
                   <span>СОЛО</span>
                 </div>
               </a>
-            ` : `
-              <div class="home-soon-card fade-in" aria-label="Поп-ит — скоро">
-                <div class="home-soon-icon">🎮</div>
-                <div class="home-soon-copy"><b>Скоро появится</b><span>Новый игровой режим готовится</span></div>
-                <span class="home-soon-pill">Скоро</span>
-              </div>
-            `}
+            ` : ``}
           `;
           return;
         }
@@ -192,12 +188,7 @@
               ${popitUnlocked ? `
                 <a class="home-game-card home-game-popit" href="popit.html" aria-label="Поп-ит" ${diceUnlocked ? '' : 'style="grid-column:1 / -1;"'}>
                   <div class="home-game-art"><img src="./popit.png" alt="Поп-ит" /></div><div class="home-game-shade"></div><div class="home-game-name">Поп-ит</div>
-                </a>` : (diceUnlocked ? `` : `
-                <div class="home-soon-card fade-in" style="grid-column:1 / -1;" aria-label="Новые игровые режимы готовятся">
-                  <div class="home-soon-icon">🎮</div>
-                  <div class="home-soon-copy"><b>Новые игровые режимы</b><span>Готовятся к запуску</span></div>
-                  <span class="home-soon-pill">Скоро</span>
-                </div>`)}
+                </a>` : ``}
               ${diceUnlocked ? `
                 <a class="home-game-card home-game-dice" href="dice.html" aria-label="Кости" ${popitUnlocked ? '' : 'style="grid-column:1 / -1;"'}>
                   <div class="home-game-art"><img src="./dice.png" alt="Кости" /></div><div class="home-game-shade"></div><div class="home-game-name">Кости</div>
@@ -210,13 +201,7 @@
             <div class="home-section-head">
               <div class="home-section-title"><span class="home-section-emoji">🏆</span><span>Против игроков</span></div>
             </div>
-            <div class="home-arena-list" id="homeArenaCardMount">
-              <div class="home-soon-card">
-                <div class="home-soon-icon">🎮</div>
-                <div class="home-soon-copy"><b>Скоро появится</b><span>Новые игровые режимы готовятся</span></div>
-                <span class="home-soon-pill">Скоро</span>
-              </div>
-            </div>
+            <div class="home-arena-list" id="homeArenaCardMount"></div>
           </section>
         `;
       }
