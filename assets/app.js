@@ -1152,7 +1152,7 @@ function mountBottomNav(activeKey, state) {
     document.body.appendChild(wrap);
   }
 
-  const isAdmin = checkIsAdmin(state);
+  const isAdmin = checkIsAdmin(state) || activeKey === "admin";
 
   const navIcons = {
     home: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.7 12 3l9 7.7v9.1a1.2 1.2 0 0 1-1.2 1.2h-4.9v-6.1H9.1V21H4.2A1.2 1.2 0 0 1 3 19.8z" fill="currentColor"/></svg>`,

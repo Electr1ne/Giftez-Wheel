@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GiftezUp — Админ-панель</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="assets/styles.css?v=20261209-home-background-v3" />
+  <link rel="stylesheet" href="assets/styles.css?v=20270101-winter-admin-v2" />
   <style>
     .adm-tabs-grid {
       display: grid;
@@ -120,6 +120,21 @@
       .rz-admin .compact-row{align-items:stretch;flex-wrap:wrap}
       .rz-admin .compact-row>button,.rz-admin .compact-row>a{flex:1 1 125px}
     }
+    /* Зимнее оформление без новогодних атрибутов — можно оставить до конца зимы. */
+    body.rz-admin {
+      background-image:
+        radial-gradient(ellipse at 8% 0%, rgba(117, 145, 255, .13), transparent 38%),
+        radial-gradient(ellipse at 96% 18%, rgba(117, 211, 238, .09), transparent 34%);
+    }
+    .rz-admin .adm-tabs-grid,
+    .rz-admin .compact-card {
+      box-shadow: 0 10px 28px rgba(2, 8, 28, .18), inset 0 1px 0 rgba(220, 235, 255, .035);
+    }
+    .rz-admin .compact-head .pill-ice { border-color: rgba(154, 190, 255, .25); }
+    .rz-admin .adm-tab-btn.active { background: linear-gradient(135deg, rgba(120, 145, 255, .18), rgba(115, 204, 232, .10)); }
+    .rz-admin .compact-row { border-color: rgba(150, 180, 230, .13); }
+    .rz-admin .bottom-nav-wrap { z-index: 120; }
+    .rz-admin .app { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
   </style>
 </head>
 <body class="redesign-inner rz-admin">
@@ -372,7 +387,7 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=20261212-db-admin-sync-v1"></script>
+  <script src="assets/app.js?v=20270101-admin-winter-fixes-v2"></script>
   <script>
     (function () {
       let appState = null;
@@ -481,6 +496,7 @@
           btn.classList.add("active");
           const pane = document.getElementById(`pane-${target}`);
           if (pane) pane.classList.add("active");
+          if (target === "reqs") loadRequests();
         };
       });
 
@@ -529,12 +545,19 @@
         btnWithdrawals.className = enabled ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
       }
       const btnMaintLabel = document.getElementById("btnModeMaint");
-        if (btnMaintLabel) {
-          const maintOn = Boolean(m.maintenance);
-          btnMaintLabel.textContent = maintOn ? "ВКЛ" : "ВЫКЛ";
-          btnMaintLabel.className = maintOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
-        }
-
+      if (btnMaintLabel) {
+        const maintOn = Boolean(m.maintenance);
+        btnMaintLabel.textContent = maintOn ? "ВКЛ" : "ВЫКЛ";
+        btnMaintLabel.className = maintOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+        btnMaintLabel.setAttribute("aria-pressed", String(maintOn));
+      }
+      const btnUpdateLabel = document.getElementById("btnModeUpd");
+      if (btnUpdateLabel) {
+        const updateOn = Boolean(m.update);
+        btnUpdateLabel.textContent = updateOn ? "ВКЛ" : "ВЫКЛ";
+        btnUpdateLabel.className = updateOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
+        btnUpdateLabel.setAttribute("aria-pressed", String(updateOn));
+      }
       }
 
       async function mutateUserBadge(actionType, btnEl) {
@@ -966,6 +989,7 @@
         requireAdmin: true,
         onStateReady: async (freshState) => {
           appState = freshState;
+          if (typeof mountBottomNav === "function") mountBottomNav("admin", freshState);
           populateDynamicCaseSelects();
           syncStockInfo();
           syncModeLabels();
@@ -976,6 +1000,7 @@
       });
       appState = session?.state || null;
       if (appState && appState._server_synced) {
+        if (typeof mountBottomNav === "function") mountBottomNav("admin", appState);
         populateDynamicCaseSelects();
         syncStockInfo();
         syncModeLabels();
