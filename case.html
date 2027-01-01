@@ -72,11 +72,6 @@
       const cid = rawId || "starter";
       const backBtn = document.getElementById("caseBackBtn");
       if (backBtn) {
-        if (fromParam === "advent" || cid === "advent") {
-          backBtn.href = "advent.html";
-        } else {
-          backBtn.href = cid === "daily" ? "index.html" : "cases.html";
-        }
       }
       if (typeof initDedicatedCasePage === "function") {
         initDedicatedCasePage(cid);

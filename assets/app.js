@@ -159,7 +159,7 @@ if (tg) {
 }
 
 function prefetchAppPages() {
-  const pages = ["index.html", "requests.html", "bonuses.html", "profile.html", "upgrader.html", "case-daily.html", "advent.html"];
+  const pages = ["index.html", "requests.html", "bonuses.html", "profile.html", "upgrader.html", "case-daily.html"];
   pages.forEach((href) => {
     if (document.querySelector(`link[rel="prefetch"][href="${href}"]`)) return;
     const link = document.createElement("link");
@@ -228,25 +228,6 @@ function openRequiredChannels(channelsList = null) {
   });
 }
 
-async function fetchAdventState() {
-  if (!tg?.initData) return { ok: false, message: "Открой в Telegram" };
-  const r = await fetch(apiUrl("/api/bonus/advent/state"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ initData: tg.initData })
-  });
-  return r.json();
-}
-
-async function claimAdventDay(day) {
-  if (!tg?.initData) return { ok: false, message: "Открой в Telegram" };
-  const r = await fetch(apiUrl("/api/bonus/advent/claim"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ initData: tg.initData, day: Number(day) })
-  });
-  return r.json();
-}
 
 /* =========================================================
    ЗНАЧКИ ПОЛЬЗОВАТЕЛЕЙ, ПЛАШКА «АРХИВ #2021» И УВЕДОМЛЕНИЕ О НАХОДКЕ
