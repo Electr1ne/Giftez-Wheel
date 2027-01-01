@@ -59,9 +59,6 @@
       </div>
     </a>
 
-    <!-- Зимний ивент до 1 января 00:00 МСК, Ледяная шкала -->
-    <div id="eventBlockMount"></div>
-
     <!-- Раздел Игры (без списка кейсов на главной) -->
     <div id="gamesHubMount"></div>
   </div>
@@ -70,8 +67,6 @@
   <script>
     (function () {
       let appState = null;
-      let lastEventEnded = null;
-
       function formatCountdown(sec) {
         const total = Math.max(0, Math.floor(sec));
         const d = Math.floor(total / 86400);
@@ -111,118 +106,7 @@
         btn.textContent = "Перейти к кейсу >";
       }
 
-      function renderEventSection() {
-        const host = document.getElementById("eventBlockMount");
-        if (!host || !appState) return;
 
-        const isV2 = (appState.ui_version || "v2") === "v2";
-        const now = Math.floor(Date.now() / 1000);
-        const startTs = Number(appState.event_start_ts || 1796072400);
-        const endTs = Number(appState.event_end_ts || 1798750800);
-        const isBeforeOfficialStart = now < startTs;
-        const isEventEnded = now >= endTs;
-        lastEventEnded = isEventEnded;
-        const isUnlocked = Boolean(appState.event_unlocked) && !isEventEnded;
-        const modes = appState.system_modes || {};
-        const snowflakesEnabled = modes.event_snowflakes_enabled !== false;
-
-        if (!isV2 && !isUnlocked) {
-          host.innerHTML = "";
-          return;
-        }
-
-        const pts = Number(appState.event_points || 0);
-        const claimed = Number(appState.event_claimed_stage || 0);
-        const stages = Array.isArray(appState.event_stages) ? appState.event_stages : [];
-        const nextStage = stages.find((s) => s.stage === claimed + 1);
-        const maxPts = stages.length ? stages[stages.length - 1].points : 1400;
-        const pct = Math.min(100, Math.round((pts / Math.max(1, maxPts)) * 100));
-        const canClaim = Boolean(nextStage && pts >= nextStage.points && isUnlocked && snowflakesEnabled);
-
-
-        host.innerHTML = `
-          <div class="event-banner-card fade-in">
-            <div class="event-top-row">
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span class="pill-ice">❄️ ИВЕНТ «СНЕГОПАД»</span>
-                ${isBeforeOfficialStart && isUnlocked ? `<span class="pill-gold-sm">ПРЕВЬЮ</span>` : ""}
-              </div>
-              <span class="event-timer-chip" id="eventCountdownChip">
-                ${isBeforeOfficialStart ? `СТАРТ · ${formatCountdown(startTs - now)}` : (isEventEnded ? "ЗАВЕРШЁН" : `ДО КОНЦА · ${formatCountdown(endTs - now)}`)}
-              </span>
-            </div>
-
-            <div class="event-desc">
-              ${isBeforeOfficialStart
-                ? "1 декабря в 00:00 МСК начнётся зимний ивент. Собирай снежинки и забирай награды этапов."
-                : (isEventEnded
-                  ? "Ивент завершён. Начисление снежинок остановлено."
-                  : "Собирай снежинки за оборот звёзд в кейсах, Апгрейдере и «Лавине». Успей пройти 7 этапов до 1 января, 00:00 МСК!") }
-            </div>
-
-            ${isUnlocked ? `
-              <div class="ice-progress-wrap">
-                <div class="ice-progress-bar">
-                  <div class="ice-progress-fill" style="width:${pct}%;"></div>
-                </div>
-                <div class="ice-progress-meta">
-                  <span>Снежинки: <b>${pts}</b> / ${nextStage ? nextStage.points : maxPts}</span>
-                  <span>${nextStage ? `Этап ${nextStage.stage}: ${[
-              nextStage.reward_stars ? `+${nextStage.reward_stars} ★` : "",
-              nextStage.reward_scratches ? `+${nextStage.reward_scratches} 🎟` : "",
-              nextStage.reward_case_name ? `+${nextStage.reward_case_name}` : ""
-            ].filter(Boolean).join(" · ")}` : "Все этапы пройдены"}</span>
-                </div>
-              </div>
-            ` : ""}
-
-            ${canClaim ? `<button type="button" class="btn-main" id="btnClaimEventStage" style="height:40px;min-height:40px;">Забрать награды этапа</button>` : ""}
-
-
-          </div>
-        `;
-
-        const claimBtn = document.getElementById("btnClaimEventStage");
-        if (claimBtn) {
-          claimBtn.onclick = async () => {
-            claimBtn.disabled = true;
-            try {
-              const r = await fetch(apiUrl("/api/event_claim_stage"), {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ initData: tg.initData })
-              });
-              const d = await r.json();
-              if (d.ok) {
-                playWin();
-                appState.event_claimed_stage = d.claimed_stage;
-                appState.stars_balance = d.stars_balance;
-                appState.wager_left = d.wager_left;
-                appState.withdrawable_stars = d.withdrawable_stars;
-                saveCache(appState);
-                updateStarsDisplay(appState.stars_balance);
-                renderEventSection();
-                const rewardParts = [];
-                if (Number(d.reward_stars || 0) > 0) rewardParts.push(`+${d.reward_stars} ★`);
-                if (Number(d.reward_scratches || 0) > 0) {
-                  const n = Number(d.reward_scratches);
-                  const word = n === 1 ? "скретч-билет" : (n < 5 ? "скретч-билета" : "скретч-билетов");
-                  rewardParts.push(`+${n} ${word}`);
-                }
-                if (d.reward_case_name) rewardParts.push(`кейс «${d.reward_case_name}»`);
-                toast(`Награды снегопада: ${rewardParts.join(", ") || "получены"}!`);
-                if (typeof session !== "undefined" && session && session.syncFromServer) session.syncFromServer();
-              } else {
-                claimBtn.disabled = false;
-                toast(d.message || "Не удалось забрать награду");
-              }
-            } catch (_) {
-              claimBtn.disabled = false;
-              toast("Ошибка сети");
-            }
-          };
-        }
-      }
 
       function renderGamesHub() {
         const host = document.getElementById("gamesHubMount");
@@ -230,14 +114,17 @@
 
         const isV2 = (appState.ui_version || "v2") === "v2";
         const now = Math.floor(Date.now() / 1000);
-        const startTs = Number(appState.event_start_ts || 1796072400);
         const isAdmin = Boolean(appState.is_admin);
         // Сервер рассчитывает доступ персонально для текущего пользователя:
         // public preview — карточка всем; admin preview — только администратору;
         // оба выключены — карточка скрыта, плашка «Скоро появится» возвращается.
         // Значение приходит из свежего /api/state (запрос без кэширования).
-        const popitUnlocked = appState.preview_unlocked === true;
-        const diceUnlocked = appState.dice_unlocked === true;
+        const disabledModes = new Set(appState.system_modes?.disabled_modes || []);
+        const popitUnlocked = appState.preview_unlocked === true && !disabledModes.has("popit");
+        const diceUnlocked = appState.dice_unlocked === true && !disabledModes.has("dice");
+        const upgraderEnabled = !disabledModes.has("upgrader");
+        const avalancheEnabled = !disabledModes.has("avalanche");
+        const casesEnabled = !disabledModes.has("cases");
         const paidCasesCount = Array.isArray(appState.cases)
           ? appState.cases.filter((c) => !c.is_daily && c.id !== "daily").length
           : 4;
@@ -254,31 +141,8 @@
               <span class="sec-sub">Шанс до 65%</span>
             </div>
 
-            <a class="upgrade-card-banner fade-in" href="cases.html">
-              <div>
-                <h3>Кейсы</h3>
-                <p>Классические зимние кейсы с перекрутом дропа</p>
-              </div>
-              <div class="upgrade-badge-box">
-                <img src="./cases_mode.png" onerror="this.onerror=null;this.src='./newyear.png';" class="banner-mode-icon" alt="" />
-                <span>${paidCasesCount} шт.</span>
-              </div>
-            </a>
-
-            <a class="upgrade-card-banner fade-in" href="upgrader.html">
-              <div>
-                <h3>Апгрейдер</h3>
-                <p>Прокачай ставку в звёзды с выбором множителя</p>
-              </div>
-              <div class="upgrade-badge-box">
-                <span>★</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2.4">
-                  <line x1="5" y1="12" x2="19" y2="12"/>
-                  <polyline points="12 5 19 12 12 19"/>
-                </svg>
-                <img src="./upgrader_mode.png" onerror="this.onerror=null;this.src='./ring.png';" class="banner-mode-icon" alt="" />
-              </div>
-            </a>
+            ${casesEnabled ? `<a class="upgrade-card-banner fade-in" href="cases.html"><div><h3>Кейсы</h3><p>Классические кейсы с перекрутом дропа</p></div><div class="upgrade-badge-box"><img src="./cases_mode.png" onerror="this.onerror=null;this.src='./newyear.png';" class="banner-mode-icon" alt="" /><span>${paidCasesCount} шт.</span></div></a>` : ``}
+            ${upgraderEnabled ? `<a class="upgrade-card-banner fade-in" href="upgrader.html"><div><h3>Апгрейдер</h3><p>Прокачай ставку в звёзды с выбором множителя</p></div><div class="upgrade-badge-box"><span>★</span><img src="./upgrader_mode.png" onerror="this.onerror=null;this.src='./ring.png';" class="banner-mode-icon" alt="" /></div></a>` : ``}
 
             ${diceUnlocked ? `
               <a class="upgrade-card-banner fade-in" href="dice.html">
@@ -315,16 +179,8 @@
               <span class="home-section-count">2 игры</span>
             </div>
             <div class="home-feature-grid">
-              <a class="home-game-card home-game-upgrader" href="upgrader.html" aria-label="Апгрейдер">
-                <div class="home-game-art"><img src="./upgrader_mode.png" alt="" /></div>
-                <div class="home-game-shade"></div>
-                <div class="home-game-name">Апгрейдер</div>
-              </a>
-              <a class="home-game-card home-game-avalanche" href="avalanche.html" aria-label="Лавина">
-                <div class="avalanche-art"><img src="./avalanche.png" alt="Лавина" /></div>
-                <div class="home-game-shade"></div>
-                <div class="home-game-name">Лавина</div>
-              </a>
+              ${upgraderEnabled ? `<a class="home-game-card home-game-upgrader" href="upgrader.html" aria-label="Апгрейдер"><div class="home-game-art"><img src="./upgrader_mode.png" alt="" /></div><div class="home-game-shade"></div><div class="home-game-name">Апгрейдер</div></a>` : ``}
+              ${avalancheEnabled ? `<a class="home-game-card home-game-avalanche" href="avalanche.html" aria-label="Лавина"><div class="avalanche-art"><img src="./avalanche.png" alt="Лавина" /></div><div class="home-game-shade"></div><div class="home-game-name">Лавина</div></a>` : ``}
             </div>
           </section>
 
@@ -368,6 +224,7 @@
       async function applyArenaVisibility() {
         const mount = document.getElementById("homeArenaCardMount");
         if (!mount) return;
+        if ((appState?.system_modes?.disabled_modes || []).includes("arena")) { mount.innerHTML = ""; return; }
 
         const setVisibility = (visible) => {
           if (visible) {
@@ -411,7 +268,6 @@
           appState = fresh;
           renderSubRow();
           renderDailyTimer();
-          renderEventSection();
           renderGamesHub();
           applyArenaVisibility();
         }
@@ -422,7 +278,6 @@
 
       renderSubRow();
       renderDailyTimer();
-      renderEventSection();
       renderGamesHub();
       applyArenaVisibility();
 
@@ -430,13 +285,11 @@
         renderDailyTimer();
         if (appState) {
           const now = Math.floor(Date.now() / 1000);
-          const startTs = Number(appState.event_start_ts || 1796072400);
-          const endTs = Number(appState.event_end_ts || 1798750800);
+            const endTs = Number(appState.event_end_ts || 1798750800);
           const eventEnded = now >= endTs;
           if (lastEventEnded !== eventEnded) {
             lastEventEnded = eventEnded;
-            renderEventSection();
-          }
+            }
           const chip = document.getElementById("eventCountdownChip");
           if (chip) {
             chip.textContent = now < startTs
@@ -444,9 +297,6 @@
               : (now >= endTs ? "ЗАВЕРШЁН" : `ДО КОНЦА · ${formatCountdown(endTs - now)}`);
           }
           const avBadge = document.getElementById("avalancheTileBadge");
-          if (avBadge && !appState.event_unlocked && now < startTs) {
-            avBadge.textContent = `ОТКРОЕТСЯ 1 ДЕК · ${formatCountdown(startTs - now)}`;
-          }
         }
       }, 1000);
 

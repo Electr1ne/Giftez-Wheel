@@ -129,7 +129,6 @@
     <!-- Компактная навигация по разделам админки -->
     <div class="adm-tabs-grid fade-in" id="admTabsBar">
       <button type="button" class="adm-tab-btn active" data-adm-tab="players">Игроки</button>
-      <button type="button" class="adm-tab-btn" data-adm-tab="event">Ивент</button>
       <button type="button" class="adm-tab-btn" data-adm-tab="reqs">
         <span>Выводы</span>
         <span class="adm-badge-cnt" id="admReqsCountBadge" style="display:none;">0</span>
@@ -244,56 +243,7 @@
       </div>
     </div>
 
-    <!-- ВКЛАДКА 2: ИВЕНТ «СНЕГОПАД», ИСТОРИЯ И ЛИМИТКИ -->
-    <div class="adm-pane fade-in" id="pane-event">
-      <div class="compact-card">
-        <div class="compact-head">
-          <h3>Ивент «Снегопад»</h3>
-          <span class="pill-ice">EVENT</span>
-        </div>
-
-        <div class="compact-row">
-          <div>
-            <div class="row-title">Начисление снежинок</div>
-            <div class="row-sub">Скрытый тумблер: если закрыто, снежинки не капают</div>
-          </div>
-          <button type="button" class="btn-ice-sm btn-sm-act" id="btnToggleSnowflakes">...</button>
-        </div>
-
-        <button type="button" class="btn-red-sm btn-sm-act" id="admResetGamesHistoryBtn" style="width:100%;">
-          Сбросить историю «Лавины»
-        </button>
-
-        <input type="text" class="field-input field-sm" id="admEventUserInput" placeholder="@username для сброса снежинок" />
-        <div class="grid-2">
-          <button type="button" class="btn-soft btn-sm-act" id="admResetEventOneBtn">Сброс игроку</button>
-          <button type="button" class="btn-red-sm btn-sm-act" id="admResetEventAllBtn">Сброс ВСЕМ</button>
-        </div>
-      </div>
-
-      <div class="compact-card">
-        <div class="compact-head">
-          <h3>Запас лимитных кейсов</h3>
-          <span class="pill-ice" id="stockStatusChip">ЛИМИТ</span>
-        </div>
-        <div class="grid-2">
-          <select class="field-input field-sm" id="admStockCaseSelect">
-            <option value="snow_chest">Снежный сундук</option>
-            <option value="winter_safe">Зимний сейф</option>
-            <option value="winter_crown">Корона зимы</option>
-            <option value="ice_throne">Ледяной трон</option>
-            <option value="thin_ice">Тонкий лёд</option>
-          </select>
-          <input type="number" class="field-input field-sm" id="admStockAmountInput" min="1" value="10" placeholder="Кол-во" />
-        </div>
-        <div class="grid-2">
-          <button type="button" class="btn-ice-sm btn-sm-act" id="admRestockAddBtn">+ Пополнить</button>
-          <button type="button" class="btn-soft btn-sm-act" id="admStockSetTotalBtn">Задать лимит</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ВКЛАДКА 3: ЗАЯВКИ НА ВЫВОД -->
+    <!-- ВКЛАДКА 2: ЗАЯВКИ НА ВЫВОД -->
     <div class="adm-pane fade-in" id="pane-reqs">
       <div class="compact-card">
         <div class="compact-head">
@@ -331,32 +281,25 @@
           <div><div class="row-title">Вывод звёзд</div><div class="row-sub">Отключить или снова включить заявки на вывод для всех игроков</div></div>
           <button type="button" class="btn-ice-sm btn-sm-act" id="btnWithdrawalsToggle">ВКЛ</button>
         </div>
+        <button type="button" class="btn-red-sm btn-sm-act" id="admResetGamesHistoryBtn" style="width:100%;margin-top:8px;">Сбросить историю «Лавины»</button>
       </div>
       <div class="compact-card">
-        <div class="compact-head">
-          <h3>Доступность режима «Поп-ит»</h3>
-          <span class="pill-ice">PREVIEW</span>
-        </div>
-
-
-        <div class="compact-row">
-          <div>
-            <div class="row-title">Выкатить для всех</div>
-            <div class="row-sub">Включить или отключить режим для всех игроков</div>
-          </div>
-          <button type="button" class="btn-soft btn-sm-act" id="btnPopitPreviewPublic">ВЫКЛ</button>
-        </div>
-      </div>
-<div class="compact-card">
-        <div class="compact-head">
-          <h3>Доступность режима «Dice»</h3>
-          <span class="pill-ice">PREVIEW</span>
-        </div>
-        <div class="compact-row">
-          <div><div class="row-title">Выкатить для всех</div><div class="row-sub">Показывать Dice всем игрокам</div></div>
-          <button type="button" class="btn-soft btn-sm-act" id="btnDicePreviewPublic">ВЫКЛ</button>
+        <div class="compact-head"><h3>Отключение режимов</h3><span class="pill-ice">ADMIN</span></div>
+        <div class="row-sub" style="margin-bottom:10px;">Выбранный режим будет отключён для всех игроков. Администратор может включить его обратно в любой момент.</div>
+        <select class="field-input field-sm" id="admGameModeSelect">
+          <option value="avalanche">Лавина</option>
+          <option value="arena">Арена</option>
+          <option value="popit">Поп-ит</option>
+          <option value="dice">Dice</option>
+          <option value="upgrader">Апгрейдер</option>
+          <option value="cases">Все кейсы</option>
+        </select>
+        <div class="compact-row" style="margin-top:10px;">
+          <div><div class="row-title" id="admGameModeStatus">Режим включён</div><div class="row-sub">Настройка действует глобально, а не только для аккаунта администратора.</div></div>
+          <button type="button" class="btn-red-sm btn-sm-act" id="admGameModeToggle">ОТКЛЮЧИТЬ</button>
         </div>
       </div>
+
       <div class="compact-card">
         <div class="compact-head">
           <h3>Значок «Архив #2021»</h3>
@@ -576,12 +519,7 @@
           update: false,
           ui_admin_version: "v2",
           ui_public_version: "v2",
-          event_snowflakes_enabled: true,
           admin_scratch_xray: false,
-          popit_preview_admin: false,
-          popit_preview_public: false,
-          dice_preview_admin: false,
-          dice_preview_public: false
         };
 
       const btnWithdrawals = document.getElementById("btnWithdrawalsToggle");
@@ -596,24 +534,7 @@
           btnMaintLabel.textContent = maintOn ? "ВКЛ" : "ВЫКЛ";
           btnMaintLabel.className = maintOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
         }
-      const btnPopitAdm = document.getElementById("btnPopitPreviewAdmin");
-        const btnPopitPub = document.getElementById("btnPopitPreviewPublic");
-        const popAdmOn = Boolean(m.popit_preview_admin);
-        const popPubOn = Boolean(m.popit_preview_public);
-        if (btnPopitAdm) {
-          btnPopitAdm.textContent = popAdmOn ? "ВКЛ" : "ВЫКЛ";
-          btnPopitAdm.className = popAdmOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
-        }
-        if (btnPopitPub) {
-          btnPopitPub.textContent = popPubOn ? "ВКЛ" : "ВЫКЛ";
-          btnPopitPub.className = popPubOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act";
-        }
-        const btnDiceAdm = document.getElementById("btnDicePreviewAdmin");
-        const btnDicePub = document.getElementById("btnDicePreviewPublic");
-        const diceAdmOn = Boolean(m.dice_preview_admin);
-        const dicePubOn = Boolean(m.dice_preview_public);
-        if (btnDiceAdm) { btnDiceAdm.textContent = diceAdmOn ? "ВКЛ" : "ВЫКЛ"; btnDiceAdm.className = diceAdmOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act"; }
-        if (btnDicePub) { btnDicePub.textContent = dicePubOn ? "ВКЛ" : "ВЫКЛ"; btnDicePub.className = dicePubOn ? "btn-ice-sm btn-sm-act" : "btn-soft btn-sm-act"; }
+
       }
 
       async function mutateUserBadge(actionType, btnEl) {
@@ -738,22 +659,6 @@
         }
       };
 
-      const btnSnow = document.getElementById("btnToggleSnowflakes");
-      btnSnow.onclick = async () => {
-        if (!appState) return;
-        const m = appState.system_modes || {};
-        const curEnabled = m.event_snowflakes_enabled !== false;
-        btnSnow.disabled = true;
-        const d = await adminPost("/api/admin/event_toggle", { enabled: !curEnabled });
-        btnSnow.disabled = false;
-        if (d) {
-          appState.system_modes = d.system_modes || { ...m, event_snowflakes_enabled: !curEnabled };
-          saveCache(appState);
-          syncModeLabels();
-          toast(!curEnabled ? "Начисление снежинок открыто" : "Начисление снежинок закрыто (скрыто от игроков)");
-        }
-      };
-
       const btnWithdrawalsToggle = document.getElementById("btnWithdrawalsToggle");
       if (btnWithdrawalsToggle) btnWithdrawalsToggle.onclick = async () => {
         const modes = appState?.system_modes || {};
@@ -766,46 +671,6 @@
           saveCache(appState); syncModeLabels(); toast(d.message || "Настройки выводов обновлены");
         }
       };
-
-      async function toggleDicePreview(scope, button) {
-        if (!appState) return;
-        const key = scope === "admin" ? "dice_preview_admin" : "dice_preview_public";
-        const enabled = !Boolean((appState.system_modes || {})[key]);
-        button.disabled = true;
-        const d = await adminPost("/api/admin/dice_preview", { scope, enabled });
-        button.disabled = false;
-        if (d) {
-          appState.system_modes = d.system_modes || { ...(appState.system_modes || {}), [key]: enabled };
-          appState.dice_unlocked = Boolean(appState.system_modes.dice_preview_public || (appState.is_admin && appState.system_modes.dice_preview_admin));
-          saveCache(appState);
-          syncModeLabels();
-          toast(d.message || "Настройки Dice обновлены");
-        }
-      }
-      const btnDicePreviewAdmin = document.getElementById("btnDicePreviewAdmin");
-      const btnDicePreviewPublic = document.getElementById("btnDicePreviewPublic");
-      if (btnDicePreviewAdmin) btnDicePreviewAdmin.onclick = () => toggleDicePreview("admin", btnDicePreviewAdmin);
-      if (btnDicePreviewPublic) btnDicePreviewPublic.onclick = () => toggleDicePreview("public", btnDicePreviewPublic);
-
-      // ---- Поп-ит: превью для админа и для всех ----
-      async function togglePopitPreview(scope, button) {
-        if (!appState) return;
-        const key = scope === "admin" ? "popit_preview_admin" : "popit_preview_public";
-        const enabled = !Boolean((appState.system_modes || {})[key]);
-        button.disabled = true;
-        const d = await adminPost("/api/admin/popit_preview", { scope, enabled });
-        button.disabled = false;
-        if (d) {
-          appState.system_modes = d.system_modes || { ...(appState.system_modes || {}), [key]: enabled };
-          saveCache(appState);
-          syncModeLabels();
-          toast(d.message || "Превью Поп-ит обновлено");
-        }
-      }
-      const btnPopitAdminEl = document.getElementById("btnPopitPreviewAdmin");
-      const btnPopitPublicEl = document.getElementById("btnPopitPreviewPublic");
-      if (btnPopitAdminEl) btnPopitAdminEl.onclick = () => togglePopitPreview("admin", btnPopitAdminEl);
-      if (btnPopitPublicEl) btnPopitPublicEl.onclick = () => togglePopitPreview("public", btnPopitPublicEl);
 
       // ---- Арена: настройки бота ----
       let arenaBotOn = true;
@@ -976,32 +841,32 @@
       btnRestockAdd.onclick = () => updateCaseStock("add", btnRestockAdd);
       btnStockTotal.onclick = () => updateCaseStock("set_total", btnStockTotal);
 
-      const btnEvOne = document.getElementById("admResetEventOneBtn");
-      const btnEvAll = document.getElementById("admResetEventAllBtn");
-      btnEvOne.onclick = async () => {
-        const username = document.getElementById("admEventUserInput").value.trim();
-        if (!username) {
-          toast("Введи @username игрока");
-          return;
-        }
-        btnEvOne.disabled = true;
-        const d = await adminPost("/api/admin/reset_event", { scope: "one", username });
-        btnEvOne.disabled = false;
+      const gameModeSelect = document.getElementById("admGameModeSelect");
+      const gameModeToggle = document.getElementById("admGameModeToggle");
+      const gameModeStatus = document.getElementById("admGameModeStatus");
+      const gameModeNames = { avalanche: "Лавина", arena: "Арена", popit: "Поп-ит", dice: "Dice", upgrader: "Апгрейдер", cases: "Все кейсы" };
+      function syncGameModeToggle() {
+        if (!gameModeSelect || !gameModeToggle || !appState) return;
+        const disabled = (appState.system_modes?.disabled_modes || []).includes(gameModeSelect.value);
+        gameModeStatus.textContent = `${gameModeNames[gameModeSelect.value] || "Режим"}: ${disabled ? "отключён для всех" : "включён для всех"}`;
+        gameModeToggle.textContent = disabled ? "ВКЛЮЧИТЬ" : "ОТКЛЮЧИТЬ";
+        gameModeToggle.className = disabled ? "btn-ice-sm btn-sm-act" : "btn-red-sm btn-sm-act";
+      }
+      if (gameModeSelect) gameModeSelect.onchange = syncGameModeToggle;
+      if (gameModeToggle) gameModeToggle.onclick = async () => {
+        if (!appState) return;
+        const mode = gameModeSelect.value;
+        const disabled = !(appState.system_modes?.disabled_modes || []).includes(mode);
+        gameModeToggle.disabled = true;
+        const d = await adminPost("/api/admin/game_mode_toggle", { mode, disabled });
+        gameModeToggle.disabled = false;
         if (d) {
-          toast(d.message || "Ивент сброшен");
-          await session.syncFromServer();
+          appState.system_modes = d.system_modes || appState.system_modes;
+          saveCache(appState); syncGameModeToggle(); syncModeLabels();
+          toast(d.message || "Доступность режима обновлена");
         }
       };
-      btnEvAll.onclick = async () => {
-        btnEvAll.disabled = true;
-        const d = await adminPost("/api/admin/reset_event", { scope: "all" });
-        btnEvAll.disabled = false;
-        if (d) {
-          toast(d.message || "Ивент сброшен всем");
-          await session.syncFromServer();
-        }
-      };
-
+      if (gameModeSelect) syncGameModeToggle();
 
       const btnMaint = document.getElementById("btnModeMaint");
       const btnUpd = document.getElementById("btnModeUpd");
@@ -1104,7 +969,7 @@
           populateDynamicCaseSelects();
           syncStockInfo();
           syncModeLabels();
-          syncAdventFutureLabel();
+          syncGameModeToggle();
           loadArenaBot();
           await loadRequests();
         }
@@ -1114,6 +979,7 @@
         populateDynamicCaseSelects();
         syncStockInfo();
         syncModeLabels();
+        syncGameModeToggle();
       }
     })();
   </script>
